@@ -95,8 +95,20 @@
     (is (= ["item 1: :kind must be one of decision, draft, merge, report, review"
             "item 2: :url is missing"
             "item 2: :topic is missing"]
-           (core/problems (core/normalize [{:url "u" :kind "nope" :topic "t"}
-                                           {:kind "review"}]))))))
+           (core/problems (core/normalize [{:url "https://example.com/" :kind "nope" :topic "t"}
+                                           {:kind "review"}])))))
+  (testing "a URL a tab group can't open is a problem, since it would fail the whole group"
+    (is (= ["item 1: :url must be an http or https URL with no space"
+            "item 2: :url must be an http or https URL with no space"
+            "item 3: :url must be an http or https URL with no space"
+            "item 4: :url must be an http or https URL with no space"]
+           (core/problems (core/normalize [{:url "https://github.com/o/r/pull/1 " :kind :merge :topic "t"}
+                                           {:url "file:///tmp/x.html" :kind :report :topic "t"}
+                                           {:url "github.com/o/r/pull/1" :kind :merge :topic "t"}
+                                           {:url "https://github.com/o\\r" :kind :merge :topic "t"}])))))
+  (testing "http and https URLs, in any case, are fine"
+    (is (empty? (core/problems [{:url "https://github.com/o/r/pull/1" :kind :merge :topic "t"}
+                                {:url "HTTP://example.com/a?b=c#d" :kind :report :topic "t"}])))))
 
 (def ^:private report "https://github.com/o/r/issues/2")
 
