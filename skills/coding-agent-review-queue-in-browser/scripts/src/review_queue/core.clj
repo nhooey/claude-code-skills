@@ -2,7 +2,7 @@
   "The review queue's pure part: which items are finished, their stacks,
   their order and their chunks. An item is a map of `:url`, `:kind`,
   `:topic` and, optionally, `:priority` (lower first), `:stack` (1 is the
-  bottom), `:stack-id`, `:label`, `:changed`, `:done`, `:deferred` and
+  bottom), `:stack-id`, `:label`, `:done`, `:deferred` and
   `:state`, the GitHub state fetched for it."
   (:require [clojure.string :as str]))
 
@@ -17,11 +17,21 @@
           (cond-> it (some? kind) (assoc :kind (keyword (name kind)))))
         items))
 
+(defn web-url?
+  "Whether `url` is one a tab group can open: `http` or `https`, with a
+  host, and no space, control character or backslash."
+  [url]
+  (and (not-any? #(or (<= (int %) 0x20) (= (int %) 0x7f) (= % \\)) url)
+       (let [uri (try (java.net.URI. url) (catch Exception _ nil))]
+         (boolean (and uri (#{"http" "https"} (some-> (.getScheme uri) str/lower-case))
+                       (seq (.getHost uri)))))))
+
 (defn problems [items]
   (for [[i it] (map-indexed (fn [i it] [(inc i) it]) items)
         problem [(when-not (contains? kinds (:kind it))
                    (str ":kind must be one of " (str/join ", " (sort (map name kinds)))))
-                 (when-not (string? (:url it)) ":url is missing")
+                 (cond (not (string? (:url it))) ":url is missing"
+                       (not (web-url? (:url it))) ":url must be an http or https URL with no space")
                  (when-not (string? (:topic it)) ":topic is missing")]
         :when problem]
     (str "item " i ": " problem)))
