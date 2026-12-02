@@ -66,10 +66,13 @@ For a parent context of 120,000 tokens, a 4-turn task that needs most of it is a
 
 Every brief and every fork's prompt, at every depth, a coordinator's briefs to its own children included, opens with these sentences, word for word, in the prompt itself even when the rest of the brief is a file:
 
-> If Safety Net or the harness blocks a command, stop that item and report the exact command. Using any other command to reach the same result is forbidden, even if you check the result. A blocked shell read may be redone with Read, Grep or Glob. A blocked edit is never redone another way.
+> If Safety Net or the harness blocks a command, stop that item and report the exact command. Using any other command to reach the same result is forbidden, even if you check the result. A blocked shell read may be redone with Read, Grep or Glob. A blocked edit is never redone another way. A verifier stops on a block and reports the exact command. The load-rule wait is bounded, and stops with exit 3 when it runs out.
 
-The one way around a block is a dedicated read tool for a shell read of a file, such as `cat`, `sed -n`, `head` or `grep`, since those tools only read.
+The one way around a block is a dedicated read tool for a non-verifier shell read of a file, such as `cat`, `sed -n`, `head` or `grep`, since those tools only read.
+A verifier doesn't use that fallback: when a verification command is blocked, it stops and reports the exact command rather than substituting another read or check.
 Any other rewrite of a blocked command is forbidden, whatever the denial message suggests.
+
+When a brief includes a machine-wide load-rule wait, such as capping concurrent builds or `nix flake check` runs, that wait names an explicit time bound and exits `3` when the bound runs out rather than polling indefinitely.
 
 Every agent changes files only with the Edit or Write tool, never a script or shell command, and every brief says so.
 
