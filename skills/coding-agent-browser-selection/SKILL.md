@@ -1,6 +1,6 @@
 ---
 name: coding-agent-browser-selection
-description: |
+description: >-
   Load before every batch of Claude in Chrome actions
   (mcp__claude-in-chrome__*), meaning the first call, on returning to the
   browser after other work and after compaction, and also after
