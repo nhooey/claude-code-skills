@@ -1,5 +1,5 @@
 {
-  description = "coding-agent-headless-in-checkout: Coding-agent skill — run a prompt as a headless Claude Code session inside one git checkout, with its own skills and Nix environment, and fan it out across many";
+  description = "coding-agent-headless-in-checkout: Coding-agent skill — run a prompt as a headless coding-agent session inside one git checkout, with its own skills and Nix environment, and fan it out across many";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
