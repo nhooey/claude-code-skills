@@ -1,6 +1,6 @@
 ---
 name: coding-agent-subagent-delegation
-description: Load at the start of every main session, and in any agent before it spawns a subagent or a fork. The main session keeps the conversation with the user, the decisions and the approvals, and delegates nearly all other work to subagents and forks. Covers each agent's model and effort, with the strongest planning model for planning and for coordinating large jobs; the sentences about blocked commands that open every brief and fork prompt at every depth; a subagent's report never being the user's approval; checking which agent did something before answering for it; one coordinator per multi-agent effort; choosing a fork or a new agent by which wastes fewer tokens; one-task briefs, with briefs, reports and review diffs passed as files by path; a ledger per multi-task run; reviewers spawned by the coordinator; a git worktree per parallel implementer; deciding or stopping on a behaviour change or an ambiguity in a brief, as a preference says. Use also when planning work for several agents.
+description: Load at the start of every main session, and in any agent before it spawns a subagent or a fork. The main session keeps the conversation with the user, decisions and approvals, and delegates nearly all other work to subagents and forks. Covers model and effort per agent, with the strongest planning model for planning and large-job coordination; the blocked-command sentences opening every brief and fork prompt; single literal-prefix shell commands in briefs; a subagent's report never being user approval; checking which agent acted before answering; one coordinator per multi-agent effort; choosing fork vs new agent by token cost; one-task briefs, with briefs, reports and diffs passed by path; a ledger per multi-task run; reviewers spawned by the coordinator; a git worktree per parallel implementer; deciding or stopping on behaviour changes or ambiguities, by preference. Use also when planning work for several agents.
 ---
 
 # Subagent delegation
@@ -75,6 +75,8 @@ Any other rewrite of a blocked command is forbidden, whatever the denial message
 When a brief includes a machine-wide load-rule wait, such as capping concurrent builds or `nix flake check` runs, that wait names an explicit time bound and exits `3` when the bound runs out rather than polling indefinitely.
 
 Every agent changes files only with the Edit or Write tool, never a script or shell command, and every brief says so.
+
+Every brief requires single literal-prefix shell commands (`git -C <path> ...`, `nix flake check ...`, separate `afplay` calls) and prohibits `cd ... && ...` chains, `&&`-joined command sequences, and shell loops when individual literal-prefix commands work, so prefix-based command approval matching stays intact (see `coding-agent-readable-tool-calls`).
 
 A brief holds one task. It gives the goal and how to tell it's done; what is ruled out, and why; the files and docs to read, by path; what the agent may change and what it must leave alone; the skills to load, the git rules, [Behaviour changes and ambiguities](#behaviour-changes-and-ambiguities) and its preference's value, and `coding-agent-usage-line-report-eta` for a task longer than about a minute; and what to report, and where.
 A brief to an agent that may spawn others tells it to brief them the same way.
@@ -151,6 +153,7 @@ came from; don't apply it from memory.
 
 - `coding-agent-headless-in-checkout`: work in another repository's own context, which no subagent can give.
 - `coding-agent-usage-line-report-eta`: a child running longer than about a minute reports an ETA.
+- `coding-agent-readable-tool-calls`: single literal-prefix commands, short paths, and quiet output in every tool call and subagent brief.
 - `coding-agent-scratchpad-scripts`: names for the run's files, and the scratchpad rules every brief passes on.
 - `software-design-declarative-plan-graph`: the plan node a run's ledger names as the work it serves.
 - `shell-hygiene-delete-named-paths`: remove each finished worktree by its own path.
