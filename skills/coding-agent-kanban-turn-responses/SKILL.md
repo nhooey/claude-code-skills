@@ -59,7 +59,7 @@ A review that is itself a choice goes in 🧠 Decide, a task that is not a readi
 **A turn reply is a delta.** Each ✅ Done item states the state reached, such as "`retries`: 3 → 5 in `config.toml`", never the actions taken to reach it, in the delta form `writing-hygiene-declarative-statements` describes.
 
 **An item that reports on many things is grouped and layered.**
-The result of a run over many repositories, files or checks opens on its totals and names what needs action, then gives the groups with their counts, keyed and ordered as `writing-hygiene-group-by-reader-action` says.
+The result of a run over many repositories, files or checks opens on its totals and names what needs action, then gives the groups with their counts, keyed and ordered as `writing-hygiene-hierarchy-and-grouping` says.
 A group that needs nothing from the user is its count and the file or command that lists it, as `writing-hygiene-progressive-disclosure` says of a reply in a terminal, and its items are printed when the user asks for them.
 
 **A pull request is a Review item.** A pull request the user is asked to review or merge goes in 🔍 Review, by its canonical label, linked, as `github-hygiene-refer-to-issues-and-pull-requests` writes it, with what to check in it. When this turn's work opened it, the ✅ Done item for that work names the change in a line and points at the Review item by reference, `see Review.1`, without repeating the pull request's label, link or contents, so the pull request is described once.
@@ -68,7 +68,7 @@ A group that needs nothing from the user is its count and the file or command th
 
 - **Header:** the header line ends in a hard line break. The line under it holds one `▔` U+2594 per column of the header, the emoji counting 2, so `⏳ **Waiting:**` takes 11 and `🔑 **Authorizations:**` 18. The first item follows on the next line.
 - **Item:** a numbered item opens on its summary, in bold, alone on its line and ending in a hard line break; the rest of the item starts on the line beneath, at the column the summary starts at. The summary is a phrase, or the question for an Answers or a Decide item, with no trailing colon, since nothing follows it on its line. It names its subject, never its category, and the item to do first leads. A summary that says all there is, such as a check that passed, is the whole item. A bullet, such as a 📌 roll-up item, keeps its summary and text on one line. A Done item comes from the commit or the run output, never from memory. No item points back with a phrase like "the quotes" or "those episodes": each names what it means by its label, as `writing-hygiene-refer-by-canonical-label` says, since what set it up has scrolled away.
-- **Parts:** an item holding several things the user acts on, or several parallel parts, lists them under its summary as a nested list, one to a line, never joined in a sentence, as `writing-hygiene-prose-to-lists` says. A Decide item's options keep the shape [A Decide item](#a-decide-item) gives them.
+- **Parts:** an item holding several things the user acts on, or several parallel parts, lists them under its summary as a nested list, one to a line, never joined in a sentence, as `writing-hygiene-information-shape` says. A Decide item's options keep the shape [A Decide item](#a-decide-item) gives them.
 - **Figures:** a figure in an item, a count, size or duration, is the output of a query run in the same turn that reads the state it counts, never a tally of lines the session saw go by, and the item names the query beside it: ``4 of 6 runs ok (`run_headless.py --summary --job night`)``. A figure no query can give is an estimate, and the item says so: `about 20 min (estimate)`.
 - **Numbering:** each list numbers from 1 and nothing else in the final response is numbered except an item's own steps, so `Decide.2` names one thing. A second final response to the same prompt continues the numbering, and so does each topic of a response grouped by topic ([The commands](#the-commands)).
 - **Separator:** in every list, the 📌 roll-up included, a multi-line item is parted from each neighbour by the separator line of `markdown-hygiene-terminal-rendering`: the list's indent, U+2800 `⠀`, and nothing else, directly under the item's last line, with no blank line beside it inside the list. Since a summary has its line to itself, every item with more than its summary is multi-line, every Decide item among them. Items that are only their summary sit together, and the first item follows its header with no separator. `scripts/lint_reply.py` holds the character as `SEPARATOR`.
@@ -194,9 +194,9 @@ If it isn't in your listing, tell the user which skill is missing and ask whethe
 
 - `markdown-hygiene-terminal-rendering`: how tables, glyph widths, hard line breaks, separator lines and links render in a terminal.
 - `writing-hygiene-refer-by-canonical-label`: name each thing by one label every time, never pointing back with a vague phrase.
-- `writing-hygiene-prose-to-lists`: when a sentence is a list in disguise, and how its parts nest.
+- `writing-hygiene-information-shape`: when a sentence is a list in disguise, and how its parts nest.
 - `github-hygiene-refer-to-issues-and-pull-requests`: the canonical, linked label a pull request in the Review list carries.
 - `writing-hygiene-declarative-statements`: a turn reply is a delta, stating the state reached rather than the steps.
-- `writing-hygiene-group-by-reader-action`: the groups, with their counts, of an item that reports on many things.
+- `writing-hygiene-hierarchy-and-grouping`: the groups, with their counts, of an item that reports on many things.
 - `writing-hygiene-progressive-disclosure`: totals and what needs action first, with the detail left to a file or a request.
 - `coding-agent-skill-references`: how a skill names other skills and reads its preferences files.
