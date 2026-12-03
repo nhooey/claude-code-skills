@@ -33,13 +33,11 @@ Examples:
 ## The procedure
 
 1. **Load the writing skills** before writing any of the draft:
-   - `writing-hygiene-tables-for-comparison`
-   - `writing-hygiene-prose-to-lists`
-   - `writing-hygiene-headings-as-outline`
+   - `writing-hygiene-information-shape`
+   - `writing-hygiene-hierarchy-and-grouping`
    - `writing-hygiene-refer-by-canonical-label`
    - `github-hygiene-refer-to-issues-and-pull-requests`
-   - `markdown-hygiene-lists-headings-tables`
-   - `markdown-hygiene-escape-reserved-characters`
+   - `markdown-hygiene-syntax`
 
    A subagent that drafts loads them itself, since it doesn't inherit the skills its caller loaded, and a brief to a drafting subagent names them.
 
@@ -48,7 +46,7 @@ Examples:
 4. **Fill it in** by typing into the form's own fields, never through URL parameters:
    - **Recipients:** only those the user named or the thread already has.
    - **Title or subject, then the body,** written for the readers there.
-   - **Markdown:** where the form renders it, escape what should stay literal per `markdown-hygiene-escape-reserved-characters`. Where it doesn't, write plain text.
+   - **Markdown:** where the form renders it, escape what should stay literal per `markdown-hygiene-syntax`. Where it doesn't, write plain text.
    - **A requested change,** shown as below when the draft asks someone to change what they own.
    - **Line breaks in a chat box:** use Shift+Enter, since Enter alone sends.
    - **Read the field back** to check the form kept the text.
@@ -105,9 +103,7 @@ came from; don't apply it from memory.
 - `github-hygiene-pull-request-mirrors-commit`: opens a pull request from its commit, which is not drafted in the browser.
 - `github-hygiene-refer-to-issues-and-pull-requests`: how a draft refers to GitHub issues and pull requests.
 - `github-workflow-browser-draft-preview`: the GitHub surfaces, their editors, Preview and the red box around the draft.
-- `markdown-hygiene-escape-reserved-characters`: escapes what should stay literal in a form that renders Markdown.
-- `markdown-hygiene-lists-headings-tables`: the Markdown syntax for a draft's lists, headings and tables.
-- `writing-hygiene-headings-as-outline`: breaks a long draft into headings that read as its outline.
-- `writing-hygiene-prose-to-lists`: turns a draft's run-on enumerations into lists.
+- `markdown-hygiene-syntax`: the Markdown syntax and escaping for a draft's lists, headings, tables and literal punctuation.
+- `writing-hygiene-hierarchy-and-grouping`: breaks a long draft into headings that read as its outline.
+- `writing-hygiene-information-shape`: turns a draft's run-on enumerations into lists and its comparisons into tables.
 - `writing-hygiene-refer-by-canonical-label`: refers to each thing in a draft by one readable label.
-- `writing-hygiene-tables-for-comparison`: puts a draft's comparisons, such as a change's before and after, in a table.
