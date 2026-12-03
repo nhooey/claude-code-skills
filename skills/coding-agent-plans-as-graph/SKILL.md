@@ -1,11 +1,14 @@
 ---
 name: coding-agent-plans-as-graph
-description: Load when writing, updating, reviewing or closing a plan, starting work from one, scheduling agents across plan nodes, writing a report a plan rests on, or tidying plans left in `.claude/plans/` or elsewhere. Keeps plans as a graph of Markdown nodes in `agents/plans/`, checked by the bundled `plans.py`.
+description: Load when writing, updating, reviewing or closing a plan, starting work from one, scheduling agents across plan nodes, writing a report a plan rests on, or tidying plans stored elsewhere. Writes plans as a graph of Markdown nodes in `agents/plans/` instead of a harness's built-in plan mode, plan folder, scratchpad or artifact store, checked by the bundled `plans.py`.
 ---
 
 # Plans as a graph of Markdown nodes
 
 _A plan is a folder of small Markdown files, each a node with a state and typed links, readable at a glance through a generated overview._
+
+Write every plan as graph nodes in `agents/plans/` instead of a harness's built-in plan mode, plan folder, scratchpad or artifact store.
+Harness-specific plan storage is invisible to other agents and outside version control; a plan in `agents/plans/` is committed alongside the code and shared across every harness.
 
 ## Layout
 
@@ -22,7 +25,8 @@ agents/plans/
 - **Open or closed is the folder:** closing a node moves it to the `closed/` beside its `open/` in the same commit that sets its state, with `git mv`, so its history follows it.
 - **A plan of several nodes gets its own folder:** nodes that belong to one plan, such as a cross-repository cleanup or a feature's rollout, go in `agents/plans/<plan>/open/` and `closed/`, the folder named like an id. A lone node stays in the top-level `open/` and `closed/`. Ids stay unique across every plan, so a link never says which folder its target is in, and a node can link into another plan.
 - **The frontmatter is YAML:** `plans.py` reads it with a YAML parser, so a long `needs:` list that a formatter such as prettier wraps onto an indented next line is still one list, and a `#` comment, on its own line or after a value, is dropped.
-- **`agents/plans/`** sits beside `AGENTS.md`, readable by any agent and committed like code. Plans in `.claude/plans/`, `docs/plans/` or a `_implemented/` folder are moved here (see [Tidying old plans](#tidying-old-plans)).
+- **`agents/plans/`** sits beside `AGENTS.md`, readable by any agent and committed like code, instead of a harness's built-in plan folder, scratchpad or artifact store.
+  Plans found in a harness's plan folder, `docs/plans/` or a `_implemented/` folder are moved here (see [Tidying old plans](#tidying-old-plans)).
 
 ## A node
 
@@ -147,11 +151,11 @@ The keys this skill reads, with its own defaults:
 
 ## When to apply
 
-- Writing, updating or reviewing a plan, or turning a request into one.
+- Writing, updating or reviewing a plan, or turning a request into one, instead of using a harness's built-in plan mode, plan folder, scratchpad or artifact store.
 - Starting work from a plan, or finishing a node.
 - Scheduling agents across plan nodes, or estimating what a schedule costs.
 - Writing a report, the research or audit a plan rests on, in `agents/reports/`.
-- Finding plans in `.claude/plans/`, `docs/plans/` or another folder.
+- Finding plans in a harness's plan folder, `docs/plans/` or another folder.
 
 ## Related skills
 
