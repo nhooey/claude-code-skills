@@ -1,19 +1,6 @@
 ---
 name: coding-agent-review-queue-in-browser
-description: |
-  Use when the user asks to review, merge or go through what's waiting on
-  them, says "next" during a review, or anything under review changes: a
-  report pushed, a pull request force-pushed or re-synced, an item settled
-  or added. Brings a named Google Chrome tab group, `Review` by default,
-  to one end state after every change: the current review chunk's items
-  and nothing else, each freshly loaded, in order with stacked pull
-  requests side by side bottom first, pull requests on their Overview,
-  set through the `declarative-tab-groups` command without ever taking
-  focus from the user, and the user told with a sound and one
-  notification. The review queue is the kanban replies' open Review and
-  Todo items (pull requests to review or merge, reports on GitHub, issue
-  drafts to submit), and a bundled Babashka program orders and chunks it
-  and sets the group. A tab holding an unsubmitted form stays open.
+description: 'Use when the user asks to review, merge or go through what''s waiting on them, says "next" during a review, or anything under review changes: a report pushed, a pull request force-pushed or re-synced, an item settled or added. Brings a named Google Chrome tab group, `Review` by default, to one end state after every change: the current review chunk''s items and nothing else, each freshly loaded, in order with stacked pull requests side by side bottom first, pull requests on their Overview, set through the `declarative-tab-groups` command without ever taking focus from the user, and the user told with a sound and one notification. The review queue is the kanban replies'' open Review and Todo items (pull requests to review or merge, reports on GitHub, issue drafts to submit), and a bundled Babashka program orders and chunks it and sets the group. A tab holding an unsubmitted form stays open.'
 ---
 
 # Review queue in the browser

@@ -3,13 +3,15 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    agent-skill-flake.url = "github:nhooey/agent-skill-flake";
-    agent-skill-flake.inputs.nixpkgs.follows = "nixpkgs";
+    agent-skills-nix = {
+      url = "github:nhooey/agent-skills-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
-    { nixpkgs, agent-skill-flake, ... }:
-    agent-skill-flake.lib.mkSkillFlake {
+    { nixpkgs, agent-skills-nix, ... }:
+    agent-skills-nix.lib.mkSkillFlake {
       inherit nixpkgs;
       source = import ../../source.nix;
       skillName = "coding-agent-plugin-authoring";
