@@ -68,7 +68,8 @@ A lesson often has a why and a mechanism: arming a pull request watcher after ea
 
 ## A proposed plan node
 
-For every layer other than a skill, a preferences file, `AGENTS.md` and memory, the session proposes a plan node rather than a line of text, since a hook, a tool or a dev shell setting is a change with tests. Write it as `coding-agent-plans-as-graph` says:
+For every layer other than a skill, a preferences file, `AGENTS.md` and memory, the session proposes a plan node rather than a line of text, since a hook, a tool or a dev shell setting is a change with tests.
+Write it as `software-design-declarative-plan-graph` says:
 
 - **Where:** `agents/plans/open/<id>.md` in the owning repository, or in the open folder of the plan it belongs to there.
 - **Frontmatter:** `state: proposed`, since only the user approves a node; `kind: implementation`; `part-of` the end state it serves where that repository's plans have one; `touches` naming the repository.
@@ -168,7 +169,7 @@ The keys this skill reads, with its own defaults:
 When one of these applies and it's in your skill listing, load it without asking.
 If it isn't in your listing, tell the user which skill is missing and ask whether to install it from the same collection this skill came from; don't apply it from memory.
 
-- `coding-agent-plans-as-graph`: how a proposed plan node is written, and the `check` and `overview` run after adding one.
+- `software-design-declarative-plan-graph`: how a proposed plan node is written, and the `check` and `overview` run after adding one.
 - `coding-agent-skill-references`: how a skill names other skills, and where its user and project preferences files live.
 - `coding-agent-questions-as-first-class-prompts`: the proposal and the question of where the edit lands go through the structured-question tool.
 - `agent-output-session-recap`: when recapping a session, a course correction that led to a skill edit or plan node rather than a memory gets its own 🗣 line.

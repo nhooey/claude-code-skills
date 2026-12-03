@@ -90,7 +90,7 @@ Name each file for what it holds, as `coding-agent-scratchpad-scripts` says: `br
 
 A run of several tasks keeps one ledger, `ledger.md` in the run's folder, which only the coordinator writes, since its memory doesn't survive compaction and the ledger does.
 
-- **First line:** the run, and the request or the plan node it serves (see `coding-agent-plans-as-graph`).
+- **First line:** the run, and the request or the plan node it serves (see `software-design-declarative-plan-graph`).
 - **A line per task:** its state, its agent, its branch and worktree, its commit, its review verdict, and any question it reported.
 - **When:** after every change of state, before the next spawn.
 - **After compaction:** trust the ledger and `git log` over recollection.
@@ -152,7 +152,7 @@ came from; don't apply it from memory.
 - `coding-agent-headless-in-checkout`: work in another repository's own context, which no subagent can give.
 - `coding-agent-usage-line-report-eta`: a child running longer than about a minute reports an ETA.
 - `coding-agent-scratchpad-scripts`: names for the run's files, and the scratchpad rules every brief passes on.
-- `coding-agent-plans-as-graph`: the plan node a run's ledger names as the work it serves.
+- `software-design-declarative-plan-graph`: the plan node a run's ledger names as the work it serves.
 - `shell-hygiene-delete-named-paths`: remove each finished worktree by its own path.
 - `git-workflow-tidy-branches`: delete an implementer's branch once it is merged or dropped.
 - `coding-agent-questions-as-first-class-prompts`: how the main session puts a reported question to the user.

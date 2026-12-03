@@ -16,7 +16,6 @@ Skills for the shape of an agent's output in isolation, such as a session recap,
 | [`coding-agent-browser-selection`](skills/coding-agent-browser-selection/SKILL.md)                                       | Before any Claude in Chrome work, finds which browser app and window the session drives, with a bundled macOS script, and switches until it matches the user's preferences, waking the preferred app when it has no window before any tab is made.                                            |
 | [`coding-agent-draft-in-browser`](skills/coding-agent-draft-in-browser/SKILL.md)                                         | Drafts anything addressed to other people (an issue, comment, email, chat message or forum post) in the browser it will be sent from, filled in and left unsent for the user to read, edit and send.                                                                                          |
 | [`coding-agent-headless-in-checkout`](skills/coding-agent-headless-in-checkout/SKILL.md)                                 | Runs a prompt as a headless Claude Code session inside one git checkout, with its own skills and Nix environment, in a worktree, in a new session or a fork of the checkout's last one, and reports how it ended; a caller fans it out across many checkouts.                                 |
-| [`coding-agent-plans-as-graph`](skills/coding-agent-plans-as-graph/SKILL.md)                                             | Keeps plans as a graph of Markdown nodes in `agents/plans/open/` and `closed/` instead of a harness's built-in plan storage, with states, typed links and a generated overview of what's in progress, ready, blocked and proposed.                                                            |
 | [`coding-agent-kanban-turn-responses`](skills/coding-agent-kanban-turn-responses/SKILL.md)                               | Retired, replaced by the `coding-agent-kanban-turns` plugin. Shapes every response as kanban lists: one-line emoji progress updates between tool calls, and a final response of Done/Pending/Waiting/Answers/Authorizations/Review/Todo/Decide lists closing on what earlier turns left open. |
 | [`coding-agent-plugin-authoring`](skills/coding-agent-plugin-authoring/SKILL.md)                                         | Lays out, builds, tests and ships a Claude Code plugin: a `plugin/` folder built by agent-plugins-nixpkgs' `claudePlugin` flake module, `claude plugin validate` and `claude plugin test`, a `--plugin-dir` dev session, and a lock bump in agent-plugins-nixpkgs to release it.              |
 | [`coding-agent-questions-as-first-class-prompts`](skills/coding-agent-questions-as-first-class-prompts/SKILL.md)         | Routes any question for the user through the agent's structured-question primitive (e.g. `AskUserQuestion`) instead of free-text prose that waits for a reply.                                                                                                                                |
@@ -56,7 +55,6 @@ Package outputs:
 - `agent-skill-nhooey-coding-agent-browser-selection`
 - `agent-skill-nhooey-coding-agent-draft-in-browser`
 - `agent-skill-nhooey-coding-agent-headless-in-checkout`
-- `agent-skill-nhooey-coding-agent-plans-as-graph`
 - `agent-skill-nhooey-coding-agent-kanban-turn-responses`
 - `agent-skill-nhooey-coding-agent-plugin-authoring`
 - `agent-skill-nhooey-coding-agent-questions-as-first-class-prompts`
@@ -79,7 +77,6 @@ A plugin hook runs in every session and subagent, whether or not the skill is lo
 - **What's in it:**
   - the SessionStart hook `session-build-limits.sh`, from [`coding-agent-session-build-limits`](skills/coding-agent-session-build-limits/SKILL.md)
   - the PreToolUse (`Bash|Write|Edit`) and SubagentStart hook `scratchpad-guard.sh`, with its helper `scratchpad_guard.py`, from [`coding-agent-scratchpad-scripts`](skills/coding-agent-scratchpad-scripts/SKILL.md); its SubagentStart message also carries two rules of [`coding-agent-readable-tool-calls`](skills/coding-agent-readable-tool-calls/SKILL.md)
-  - the PostToolUse (`Write|Edit`) hook `plans-check-hook.sh`, with its helpers `plans_check_hook.py` and `plans.py`, from [`coding-agent-plans-as-graph`](skills/coding-agent-plans-as-graph/SKILL.md)
   - the PreToolUse (`Write|Edit`) hook `memory-write-reminder.sh`, with its helper `memory_write_reminder.py`, from [`coding-agent-route-feedback-to-skills-over-memory`](skills/coding-agent-route-feedback-to-skills-over-memory/SKILL.md)
   - the PreToolUse (`mcp__claude-in-chrome__.*`) and PostToolUse (`Bash`, `select_browser`, `switch_browser`) hook `browser-check-hook.sh`, with its helper `browser_check_hook.py`, from [`coding-agent-browser-selection`](skills/coding-agent-browser-selection/SKILL.md)
   - the Stop hook `reply-lint-hook.sh`, with its helpers `reply_lint_hook.py`, `lint_reply.py` and `reply_turns.py`, from [`coding-agent-kanban-turn-responses`](skills/coding-agent-kanban-turn-responses/SKILL.md)
@@ -91,7 +88,6 @@ A plugin hook runs in every session and subagent, whether or not the skill is lo
   Keep it under about 50 ms, exiting at once when it has nothing to do.
 - **A tool a hook runs:** name its package under the script's name in `scriptInputs` in [`flake.nix`](flake.nix).
   The plugin's copy of the script puts it on PATH on its second line, and the dev shell and the tests have it too.
-  `plans-check-hook.sh` gets `yq`, which `plans.py` reads frontmatter with.
 - **A setting for blocking hooks:** a hook that can deny or block reads a setting that turns it down to a reminder or off, since a plugin enabled in managed settings can't be disabled in a session.
   The setting lives in the skill's preferences file, as [`coding-agent-skill-references`](skills/coding-agent-skill-references/SKILL.md) describes: `.agents/skills/<skill>.preferences.md` in the project (`$CLAUDE_PROJECT_DIR`), overriding `~/.agents/skills/<skill>.preferences.md`.
   The skill documents the setting's line.

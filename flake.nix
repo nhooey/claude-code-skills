@@ -106,11 +106,8 @@
 
           # The tools a skill's scripts run, by the hook script that runs
           # them: on PATH in the dev shell and the tests, and set on PATH in
-          # the hooks plugin's copy of that script. plans.py reads frontmatter
-          # with yq, and plans-check-hook.sh runs plans.py.
-          scriptInputs = {
-            "plans-check-hook.sh" = [ pkgs.yq-go ];
-          };
+          # the hooks plugin's copy of that script.
+          scriptInputs = { };
 
           # `skill-tests [python | shell | SKILL ...]`: each language's tests
           # with its own tool, pytest for test_*.py, bash for each test_*.sh and
@@ -231,9 +228,6 @@
                 ./skills/coding-agent-session-build-limits/scripts/session-build-limits.sh
                 ./skills/coding-agent-scratchpad-scripts/scripts/scratchpad-guard.sh
                 ./skills/coding-agent-scratchpad-scripts/scripts/scratchpad_guard.py
-                ./skills/coding-agent-plans-as-graph/scripts/plans-check-hook.sh
-                ./skills/coding-agent-plans-as-graph/scripts/plans_check_hook.py
-                ./skills/coding-agent-plans-as-graph/scripts/plans.py
                 ./skills/coding-agent-route-feedback-to-skills-over-memory/scripts/memory-write-reminder.sh
                 ./skills/coding-agent-route-feedback-to-skills-over-memory/scripts/memory_write_reminder.py
                 ./skills/coding-agent-browser-selection/scripts/browser-check-hook.sh
