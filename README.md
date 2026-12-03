@@ -136,7 +136,6 @@ scripts/                 `skills-dev mods` and its tests
 plugins/                 Claude Code mods, checked by `skills-dev mods check`
 plugin/                  the hooks plugin's manifest and hooks.json; scripts come from skills/
 nix/                     the hooks plugin's builder and its check
-agents/plans/            the project's plans, as a graph of Markdown nodes
 source.nix               the upstream owner, shared by the root and every skill flake
 flake.nix                builds skills via agent-skills-nix; wires the dev shell + treefmt
 ```
