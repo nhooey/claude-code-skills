@@ -1,15 +1,6 @@
 ---
 name: coding-agent-browser-selection
-description: >-
-  Load before every batch of Claude in Chrome actions
-  (mcp__claude-in-chrome__*), meaning the first call, on returning to the
-  browser after other work and after compaction, and also after
-  select_browser or switch_browser, whenever tabs_context_mcp shows tabs
-  or groups other than the ones last seen, and when list_connected_browsers
-  shows only browsers that could be one the user said not to use. Confirms
-  the session drives the user's preferred browser app and window, waking the
-  preferred app when it has no window and so dropped off the list, before
-  any tab is made.
+description: Load before every batch of Claude in Chrome actions (mcp__claude-in-chrome__*), meaning the first call, on returning to the browser after other work and after compaction, and also after select_browser or switch_browser, whenever tabs_context_mcp shows tabs or groups other than the ones last seen, and when list_connected_browsers shows only browsers that could be one the user said not to use. Confirms the session drives the user's preferred browser app and window, waking the preferred app when it has no window and so dropped off the list, before any tab is made.
 ---
 
 # Browser selection

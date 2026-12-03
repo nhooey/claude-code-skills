@@ -4,7 +4,7 @@ A marketplace of coding-agent skills, packaged as a Nix flake.
 
 Each skill is a self-contained directory under [`skills/`](skills/) with a `SKILL.md` (frontmatter + instructions) that an agent loads on demand.
 The flake builds every skill into an installable package and exposes apps that reconcile an agent's skill directory to exactly the set this flake declares.
-Skills are built by [`agent-skill-flake`](https://github.com/nhooey/agent-skill-flake), which turns skill directories into flakes and aggregates them.
+Skills are built by [`agent-skills-nix`](https://github.com/nhooey/agent-skills-nix), which turns skill directories into flakes and aggregates them.
 
 These skills shape _how a coding agent works_ — workflow habits, prompt ergonomics, and where lessons get stored — rather than what it builds.
 Skills for the shape of an agent's output in isolation, such as a session recap, live in agent-output-skills.
@@ -124,7 +124,7 @@ The dev shell provides `check`, `fmt`, and `update-flake` commands plus `reap-sk
 `skills-dev test python` or `skills-dev test shell` runs one language's, and `skills-dev test <skill> ...` the named skills' tests under `tests/`.
 `skills-dev mods check` validates, type-checks and tests the Claude Code mods under [`plugins/`](plugins/), and `skills-dev mods try` starts Claude Code with one mod loaded.
 `mods check` runs outside `nix flake check` because it needs `claude` itself and the API types its running build writes.
-The dev shell's own skills (skillspkgs' `skill-collections` combination, with no additions) live in the runtime [`skills-devshell/`](skills-devshell/) sub-flake and are invoked at run time, so the root flake stays a leaf with zero skill inputs in its lock.
+The dev shell's own skills (agent-skills-nixpkgs' `skill-collections` combination, with no additions) live in the runtime [`skills-devshell/`](skills-devshell/) sub-flake and are invoked at run time, so the root flake stays a leaf with zero skill inputs in its lock.
 
 ## Layout
 
@@ -138,11 +138,11 @@ plugin/                  the hooks plugin's manifest and hooks.json; scripts com
 nix/                     the hooks plugin's builder and its check
 agents/plans/            the project's plans, as a graph of Markdown nodes
 source.nix               the upstream owner, shared by the root and every skill flake
-flake.nix                builds skills via agent-skill-flake; wires the dev shell + treefmt
+flake.nix                builds skills via agent-skills-nix; wires the dev shell + treefmt
 ```
 
 ## Authoring a skill
 
-Add a directory under `skills/<name>/` containing a `SKILL.md` and a `flake.nix` that calls `agent-skill-flake.lib.mkSkillFlake` with `source = import ../../source.nix`.
+Add a directory under `skills/<name>/` containing a `SKILL.md` and a `flake.nix` that calls `agent-skills-nix.lib.mkSkillFlake` with `source = import ../../source.nix`.
 The root flake's `mkAllSkillsFlake` picks up every directory under `skills/` automatically, so no central registry edit is needed.
 Run `nix fmt` and `nix flake check` before committing.
