@@ -129,10 +129,8 @@ When an agent finds that doing its task as briefed would change behaviour the br
 
 !`cat "$(dirname "${CLAUDE_SKILL_DIR}")/coding-agent-subagent-delegation.preferences.md" "${CLAUDE_PROJECT_DIR}/.agents/skills/coding-agent-subagent-delegation.preferences.md" 2>/dev/null || true`
 
-If your agent doesn't run the line above, read these files yourself if they
-exist: `coding-agent-subagent-delegation.preferences.md` next to this skill's folder, then
-`.agents/skills/coding-agent-subagent-delegation.preferences.md` in the project. A project's
-file overrides the user's, and the user's overrides this skill's defaults.
+If your agent doesn't run the line above, read these files yourself if they exist: `coding-agent-subagent-delegation.preferences.md` next to this skill's folder, then `.agents/skills/coding-agent-subagent-delegation.preferences.md` in the project.
+A project's file overrides the user's, and the user's overrides this skill's defaults.
 
 The keys this skill reads, with its own defaults:
 
@@ -146,10 +144,8 @@ A preferences file may also set the model and effort for a kind of task, which o
 
 ## Related skills
 
-When one of these applies and it's in your skill listing, load it
-without asking. If it isn't in your listing, tell the user which skill is
-missing and ask whether to install it from the same collection this skill
-came from; don't apply it from memory.
+When one of these applies and it's in your skill listing, load it without asking.
+If it isn't in your listing, tell the user which skill is missing and ask whether to install it from the same collection this skill came from; don't apply it from memory.
 
 - `coding-agent-headless-in-checkout`: work in another repository's own context, which no subagent can give.
 - `coding-agent-usage-line-report-eta`: a child running longer than about a minute reports an ETA.

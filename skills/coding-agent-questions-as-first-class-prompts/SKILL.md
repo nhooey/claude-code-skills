@@ -67,17 +67,13 @@ A question with no fixed set of answers, such as "what should I name this module
 
 !`cat "$(dirname "${CLAUDE_SKILL_DIR}")/coding-agent-questions-as-first-class-prompts.preferences.md" "${CLAUDE_PROJECT_DIR}/.agents/skills/coding-agent-questions-as-first-class-prompts.preferences.md" 2>/dev/null || true`
 
-If your agent doesn't run the line above, read these files yourself if they
-exist: `coding-agent-questions-as-first-class-prompts.preferences.md` next to this skill's folder, then
-`.agents/skills/coding-agent-questions-as-first-class-prompts.preferences.md` in the project. A project's
-file overrides the user's, and the user's overrides this skill's defaults.
+If your agent doesn't run the line above, read these files yourself if they exist: `coding-agent-questions-as-first-class-prompts.preferences.md` next to this skill's folder, then `.agents/skills/coding-agent-questions-as-first-class-prompts.preferences.md` in the project.
+A project's file overrides the user's, and the user's overrides this skill's defaults.
 
 ## Related skills
 
-When one of these applies and it's in your skill listing, load it
-without asking. If it isn't in your listing, tell the user which skill is
-missing and ask whether to install it from the same collection this skill
-came from; don't apply it from memory.
+When one of these applies and it's in your skill listing, load it without asking.
+If it isn't in your listing, tell the user which skill is missing and ask whether to install it from the same collection this skill came from; don't apply it from memory.
 
 - `coding-agent-kanban-turn-responses`: the Decide list a final response prints, whose options the picker repeats.
 - `github-workflow-pull-request-changeset-prompt`: this rule applied to the Stage, Commit and Push multi-select after a changeset, split to fit the 4-option cap.

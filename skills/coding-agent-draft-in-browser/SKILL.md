@@ -70,10 +70,8 @@ If Claude in Chrome isn't connected, or no browser matches the preferences and t
 
 !`cat "$(dirname "${CLAUDE_SKILL_DIR}")/coding-agent-draft-in-browser.preferences.md" "${CLAUDE_PROJECT_DIR}/.agents/skills/coding-agent-draft-in-browser.preferences.md" 2>/dev/null || true`
 
-If your agent doesn't run the line above, read these files yourself if they
-exist: `coding-agent-draft-in-browser.preferences.md` next to this skill's folder, then
-`.agents/skills/coding-agent-draft-in-browser.preferences.md` in the project. A project's
-file overrides the user's, and the user's overrides this skill's defaults.
+If your agent doesn't run the line above, read these files yourself if they exist: `coding-agent-draft-in-browser.preferences.md` next to this skill's folder, then `.agents/skills/coding-agent-draft-in-browser.preferences.md` in the project.
+A project's file overrides the user's, and the user's overrides this skill's defaults.
 
 A preferences file holds up to 2 keys, as a Markdown list:
 
@@ -93,10 +91,8 @@ With no preferences, draft every kind of text this skill covers, in the browser 
 
 ## Related skills
 
-When one of these applies and it's in your skill listing, load it
-without asking. If it isn't in your listing, tell the user which skill is
-missing and ask whether to install it from the same collection this skill
-came from; don't apply it from memory.
+When one of these applies and it's in your skill listing, load it without asking.
+If it isn't in your listing, tell the user which skill is missing and ask whether to install it from the same collection this skill came from; don't apply it from memory.
 
 - `coding-agent-browser-selection`: picks the browser app and window to draft in, and brings only that app forward.
 - `coding-agent-skill-references`: where this skill's preferences files live and who writes them.

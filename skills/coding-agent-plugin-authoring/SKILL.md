@@ -98,10 +98,8 @@ A repository whose flake exports no package with the passthru `mkMarketplace` re
 
 ## Related skills
 
-When one of these applies and it's in your skill listing, load it
-without asking. If it isn't in your listing, tell the user which skill is
-missing and ask whether to install it from the same collection this skill
-came from; don't apply it from memory.
+When one of these applies and it's in your skill listing, load it without asking.
+If it isn't in your listing, tell the user which skill is missing and ask whether to install it from the same collection this skill came from; don't apply it from memory.
 
 - `plugin-authoring`: what goes in a plugin: hooks, mods, panes, tools and `hooks.json`.
 - `nix-flakes`: the conventions the plugin repository's `flake.nix` follows.

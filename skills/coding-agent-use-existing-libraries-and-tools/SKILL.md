@@ -50,10 +50,8 @@ Custom code also brings its own tests, and tests of a hand-written runner test t
 
 ## Related skills
 
-When one of these applies and it's in your skill listing, load it
-without asking. If it isn't in your listing, tell the user which skill is
-missing and ask whether to install it from the same collection this skill
-came from; don't apply it from memory.
+When one of these applies and it's in your skill listing, load it without asking.
+If it isn't in your listing, tell the user which skill is missing and ask whether to install it from the same collection this skill came from; don't apply it from memory.
 
 - `coding-agent-scratchpad-scripts`: custom code that survives the search becomes a named tool in the project, not a scratchpad script.
 - `shell-hygiene-commands-as-cli-tools`: the shape custom code takes when it is a command.
