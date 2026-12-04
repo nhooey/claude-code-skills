@@ -32,6 +32,16 @@
         treefmt-nix.follows = "treefmt-nix";
       };
     };
+    document-skills = {
+      url = "github:nhooey/document-skills";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        systems.follows = "systems";
+        flake-parts.follows = "flake-parts";
+        treefmt-nix.follows = "treefmt-nix";
+        agent-skills-nix.follows = "agent-skills-nix";
+      };
+    };
   };
 
   outputs =
@@ -280,6 +290,10 @@
             projectRootFile = "flake.nix";
             programs.nixfmt.enable = true;
             programs.prettier.enable = true;
+            settings.formatter.markdown-sentence-per-line = {
+              command = pkgs.lib.getExe inputs.document-skills.packages.${system}.markdown-sentence-per-line;
+              includes = [ "*.md" ];
+            };
             settings.formatter.prettier.includes = [
               "*.md"
               "*.yaml"

@@ -52,10 +52,8 @@ The rules hold for a main agent and a subagent alike.
 
 !`cat "$(dirname "${CLAUDE_SKILL_DIR}")/coding-agent-scratchpad-scripts.preferences.md" "${CLAUDE_PROJECT_DIR}/.agents/skills/coding-agent-scratchpad-scripts.preferences.md" 2>/dev/null || true`
 
-If your agent doesn't run the line above, read these files yourself if they
-exist: `coding-agent-scratchpad-scripts.preferences.md` next to this skill's folder, then
-`.agents/skills/coding-agent-scratchpad-scripts.preferences.md` in the project. A project's
-file overrides the user's, and the user's overrides this skill's defaults.
+If your agent doesn't run the line above, read these files yourself if they exist: `coding-agent-scratchpad-scripts.preferences.md` next to this skill's folder, then `.agents/skills/coding-agent-scratchpad-scripts.preferences.md` in the project.
+A project's file overrides the user's, and the user's overrides this skill's defaults.
 
 The keys this skill reads, with its own defaults:
 
@@ -67,10 +65,8 @@ The keys this skill reads, with its own defaults:
 
 ## Related skills
 
-When one of these applies and it's in your skill listing, load it
-without asking. If it isn't in your listing, tell the user which skill is
-missing and ask whether to install it from the same collection this skill
-came from; don't apply it from memory.
+When one of these applies and it's in your skill listing, load it without asking.
+If it isn't in your listing, tell the user which skill is missing and ask whether to install it from the same collection this skill came from; don't apply it from memory.
 
 - `coding-agent-readable-tool-calls`: short paths, plain descriptions and quiet commands in each tool call; this skill's hook passes two of its rules to subagents.
 - `coding-agent-route-feedback-to-skills-over-memory`: a correction about where scripts or scratch files belong lands in this skill, not in memory.

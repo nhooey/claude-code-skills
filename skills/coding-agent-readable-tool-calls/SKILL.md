@@ -67,10 +67,8 @@ In Claude Code, the `coding-agent-skills-hooks` plugin's SubagentStart hook, `sc
 
 ## Related skills
 
-When one of these applies and it's in your skill listing, load it
-without asking. If it isn't in your listing, tell the user which skill is
-missing and ask whether to install it from the same collection this skill
-came from; don't apply it from memory.
+When one of these applies and it's in your skill listing, load it without asking.
+If it isn't in your listing, tell the user which skill is missing and ask whether to install it from the same collection this skill came from; don't apply it from memory.
 
 - `coding-agent-scratchpad-scripts`: what goes in the scratchpad and what each file there is named; its hook carries rules 1 and 3 to subagents.
 - `shell-hygiene-commands-as-cli-tools`: rule 4 in full: when a command becomes a tool in the project, and the tool's shape.

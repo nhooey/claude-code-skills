@@ -1,9 +1,8 @@
 # coding-agent-kanban-turn-responses
 
 A skill that makes every response from a coding agent look like a kanban board.
-Between tool calls you get a one-line progress update. The final response sorts
-the turn's results into fixed lists, so you can scan it once, see what is done,
-and answer each decision by its number.
+Between tool calls you get a one-line progress update.
+The final response sorts the turn's results into fixed lists, so you can scan it once, see what is done, and answer each decision by its number.
 
 ## Try it out
 
@@ -20,20 +19,21 @@ To keep it for every session, install it as [Use](#use) says.
 
 ## Why
 
-A long agent turn usually ends in paragraphs of prose. The one decision that
-needs you is buried somewhere in them, and so is the command you are meant to
-run. Once it scrolls away, it is gone. This skill fixes that:
+A long agent turn usually ends in paragraphs of prose.
+The one decision that needs you is buried somewhere in them, and so is the command you are meant to run.
+Once it scrolls away, it is gone.
+This skill fixes that:
 
-- **Progress you can watch.** Each step carries a state emoji (✅ done, 🏃
-  running, 💤 not started, ❌ failed), so a glance shows where the turn is.
-- **The same order every time.** ✅ Done, 🚧 Pending, 📝 Logged, ⏳
-  Waiting, ❓ Answers, 🔑 Authorizations, 🔍 Review, 👉 Todo, 🧠 Decide. Each
-  list holds only what is new this turn, and empty lists are left out.
-- **Choices you answer by reference.** Each Decide item names the thing it
-  decides, offers lettered options with the recommended one first, and gives
-  each option a ➕ pro and a ➖ con. You can reply `Decide.1: B`.
-- **Nothing gets lost.** Items earlier turns left open roll up under 📌, either
-  as one count line or, at an interval, as a full list grouped by kind.
+- **Progress you can watch.**
+  Each step carries a state emoji (✅ done, 🏃 running, 💤 not started, ❌ failed), so a glance shows where the turn is.
+- **The same order every time.**
+  ✅ Done, 🚧 Pending, 📝 Logged, ⏳ Waiting, ❓ Answers, 🔑 Authorizations, 🔍 Review, 👉 Todo, 🧠 Decide.
+  Each list holds only what is new this turn, and empty lists are left out.
+- **Choices you answer by reference.**
+  Each Decide item names the thing it decides, offers lettered options with the recommended one first, and gives each option a ➕ pro and a ➖ con.
+  You can reply `Decide.1: B`.
+- **Nothing gets lost.**
+  Items earlier turns left open roll up under 📌, either as one count line or, at an interval, as a full list grouped by kind.
 
 ## Example
 
@@ -98,8 +98,8 @@ Install it with the repo's flake, either alone or with the other skills:
 nix run github:nhooey/coding-agent-skills#install
 ```
 
-Then tell the agent to load it every turn. In Claude Code, add this to
-`~/.claude/CLAUDE.md`:
+Then tell the agent to load it every turn.
+In Claude Code, add this to `~/.claude/CLAUDE.md`:
 
 ```markdown
 At the start of every turn, as the main agent, load the
@@ -116,6 +116,6 @@ Commands you can type during a session:
 | `Expand Decide.2` | reprints that item in enough detail to act on                 |
 | `Decide.1: B`     | picks option B of Decide item 1                            |
 
-[SKILL.md](SKILL.md) holds the full rules. It is the only file the agent loads
-when the skill is invoked. The agent reads `examples.md`, `commands.md` and
-`scripts.md` only when it needs them, and the install leaves this README out.
+[SKILL.md](SKILL.md) holds the full rules.
+It is the only file the agent loads when the skill is invoked.
+The agent reads `examples.md`, `commands.md` and `scripts.md` only when it needs them, and the install leaves this README out.
