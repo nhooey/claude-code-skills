@@ -66,6 +66,12 @@
         # scripts/ are installed. Lower-case names only, so a skill's
         # README.md stays in the repo for people instead of being installed.
         extraFiles = [ "[a-z]*.md" ];
+        # Ship on-demand guide directories such as harnesses/ and multiplexers/
+        # alongside SKILL.md; missing directories on other skills are ignored.
+        extraDirs = [
+          "harnesses"
+          "multiplexers"
+        ];
         # Name the aggregate by owner+topic (agent-skills-nhooey-coding-agent-all)
         # rather than the owner-wide `agent-skills-nhooey-all`. The owner-wide
         # key would collide across all repos this owner publishes under
