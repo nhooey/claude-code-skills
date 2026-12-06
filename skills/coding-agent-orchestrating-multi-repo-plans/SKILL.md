@@ -43,12 +43,13 @@ Inspect active sessions and their workspaces to avoid collisions:
 
 ### Step 3 — Spawn missing repo sessions in `cmux`
 
-Create a dedicated `cmux` Workspace Group for the multi-repo effort using the format `<plan emoji><phase emoji> <Plan name>` with a sentence-case plan name (capitalize only the first word plus proper nouns and acronyms):
+Create a dedicated `cmux` Workspace Group for the multi-repo effort, placed at the end of the `cmux` Workspace Groups list, using the format `<plan emoji><phase emoji> <Plan name>` with a sentence-case plan name (capitalize only the first word plus proper nouns and acronyms):
 
 - **Planning phase:** while creating or refining the plan, use a planning phase emoji such as `📝` or `🗺️` (for example `<plan emoji>📝 Multi-repo plan orchestration`).
 - **Implementation phase:** when executing the plan, rename the existing Workspace Group in place to swap the planning emoji for an implementation phase emoji such as `🛠️` or `🚀` (for example `<plan emoji>🛠️ Multi-repo plan orchestration`) so all per-repo workspaces stay grouped together.
 
 For each target repository without a live `agentelegraph` peer, create a named `cmux` workspace inside that Workspace Group pointing at that repository's checkout (`--cwd`) and launch the harness via `agentelegraph launch`.
+Explicitly name every spawned `cmux` terminal tab to match the repository or session name (for example via the declarative `--layout` tab title or `cmux rename-tab`), never leaving it with a generic or unnamed shell tab title.
 Follow the naming and layout conventions in `coding-agent-workflows` (`references/multiplexer-sessions.md` and `references/multiplexer-cmux.md`).
 Starting each harness inside its own checkout ensures it loads that repository's own `AGENTS.md`, project skills, hooks, MCP servers, and dev shell.
 
