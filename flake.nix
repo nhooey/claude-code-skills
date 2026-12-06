@@ -255,6 +255,8 @@
                 ./skills/coding-agent-workflows/scripts/session-build-limits.sh
                 ./skills/coding-agent-workflows/scripts/scratchpad-guard.sh
                 ./skills/coding-agent-workflows/scripts/scratchpad_guard.py
+                ./skills/coding-agent-workflows/scripts/tool-call-guard.sh
+                ./skills/coding-agent-workflows/scripts/tool_call_guard.py
                 ./skills/coding-agent-workflows/scripts/memory-write-reminder.sh
                 ./skills/coding-agent-workflows/scripts/memory_write_reminder.py
                 ./skills/coding-agent-browser-workflows/scripts/browser-check-hook.sh
