@@ -1,13 +1,12 @@
 # The repository's hooks plugin: plugin/ with each hook script copied in from
 # its skill's scripts/ folder, where the skill documents it.
 #
-# The same derivation as agent-plugins-nixpkgs' `lib.mkClaudePlugin pkgs { src,
-# postPatch }`: name and version from the manifest, `passthru.claudePluginName`
-# and `passthru.version` for its `mkMarketplace`. It is built here rather than
-# through that library because agent-plugins-nixpkgs takes this flake as an
-# input to pass this package through, and an input back would be a cycle.
+# Built through agent-plugins-nix's `lib.mkClaudePlugin pkgs { src, postPatch }`:
+# name and version from the manifest, `passthru.claudePluginName` and
+# `passthru.version` for `mkMarketplace`, and `lib/hook-mode.sh`.
 {
   pkgs,
+  mkClaudePlugin,
   # The plugin folder, holding .claude-plugin/plugin.json and hooks/hooks.json.
   src,
   # Hook scripts, each copied to scripts/<its name>, which hooks.json runs as
@@ -20,22 +19,14 @@
 }:
 let
   inherit (pkgs) lib;
-  manifest = lib.importJSON "${src}/.claude-plugin/plugin.json";
   unknown = lib.subtractLists (map baseNameOf hookScripts) (lib.attrNames scriptInputs);
 in
 assert lib.assertMsg (
   unknown == [ ]
 ) "hooks-plugin: scriptInputs names no hook script: ${lib.concatStringsSep ", " unknown}";
-pkgs.runCommand "claude-plugin-${manifest.name}-${manifest.version}"
-  {
-    passthru = {
-      claudePluginName = manifest.name;
-      inherit (manifest) version;
-    };
-  }
-  ''
-    cp -r ${src} $out
-    chmod -R u+w $out
+mkClaudePlugin pkgs {
+  inherit src;
+  postPatch = ''
     mkdir -p $out/scripts
     ${lib.concatMapStrings (script: ''
       cp ${script} $out/scripts/${lib.escapeShellArg (baseNameOf script)}
@@ -45,4 +36,5 @@ pkgs.runCommand "claude-plugin-${manifest.name}-${manifest.version}"
         sed --in-place ${lib.escapeShellArg "1a PATH=${lib.makeBinPath inputs}\${PATH:+:$PATH}; export PATH"} $out/scripts/${lib.escapeShellArg name}
       '') scriptInputs
     )}
-  ''
+  '';
+}

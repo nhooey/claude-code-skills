@@ -61,7 +61,7 @@ A plugin hook runs in every session and subagent, whether or not the skill is lo
 - **Layout:** [`plugin/`](plugin/) holds `.claude-plugin/plugin.json` and `hooks/hooks.json`.
   It isn't the repository root, so the plugin doesn't load `skills/` a second time under a namespaced name.
 - **The package:** `nix build .#hooks-plugin` copies `plugin/` and adds each hook script from its skill's `scripts/` to the plugin's `scripts/`.
-  It is built by [`nix/hooks-plugin.nix`](nix/hooks-plugin.nix), the same derivation as agent-plugins-nixpkgs' `mkClaudePlugin`, built here because agent-plugins-nixpkgs takes this flake as an input.
+  It is built by [`nix/hooks-plugin.nix`](nix/hooks-plugin.nix) through `agent-plugins-nix`'s `lib.mkClaudePlugin`.
 - **Adding a hook:** keep the script in `skills/<skill>/scripts/`, where the skill documents it, and its tests in `tests/<skill>/`, where `skills-dev test <skill>` and `nix flake check` run them; list the script in `hookScripts` in [`flake.nix`](flake.nix); and add it to `hooks/hooks.json` as `bash "${CLAUDE_PLUGIN_ROOT}/scripts/<name>"`, since a store file has no executable bit to rely on.
   Keep it under about 50 ms, exiting at once when it has nothing to do.
 - **A tool a hook runs:** name its package under the script's name in `scriptInputs` in [`flake.nix`](flake.nix).
