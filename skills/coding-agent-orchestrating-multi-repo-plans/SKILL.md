@@ -48,7 +48,11 @@ Create a dedicated `cmux` Workspace Group for the multi-repo effort, placed at t
 - **Planning phase:** while creating or refining the plan, use a planning phase emoji such as `📝` or `🗺️` (for example `<plan emoji>📝 Multi-repo plan orchestration`).
 - **Implementation phase:** when executing the plan, rename the existing Workspace Group in place to swap the planning emoji for an implementation phase emoji such as `🛠️` or `🚀` (for example `<plan emoji>🛠️ Multi-repo plan orchestration`) so all per-repo workspaces stay grouped together.
 
-For each target repository without a live `agentelegraph` peer, create a named `cmux` workspace inside that Workspace Group pointing at that repository's checkout (`--cwd`) and launch the harness via `agentelegraph launch`.
+When kicking off a multi-repo plan from a top-level session, host the plan orchestrator directly in a terminal tab named `Orchestrator` inside the Workspace Group's own anchor workspace (with `--cwd` at the plan-owning repository's already-trusted main checkout) rather than creating a separate child workspace for it.
+Set the orchestrator's native session title and `agentelegraph` `session_id` to `Orchestrator: <Plan name>` with a sentence-case plan name (for example `Orchestrator: Multi-repo plan orchestration`).
+Because clicking the Workspace Group node in `cmux` opens that anchor workspace, placing only target-repository worker workspaces as children inside the group keeps the orchestrator at the group root and leaves the top-level session uncluttered.
+For each target repository without a live `agentelegraph` peer, create a named `cmux` workspace inside that Workspace Group pointing at that repository's already-trusted main checkout (`--cwd`) and launch the harness via `agentelegraph launch`.
+Always open workspaces in the main checkout, never in a `.worktrees/<branch>` path (which triggers a new folder-trust prompt in the harness), and direct the worker session in its brief to create and work inside its own fresh git worktree off `origin/<default>` without modifying the main checkout.
 Explicitly name every spawned `cmux` terminal tab to match the repository or session name (for example via the declarative `--layout` tab title or `cmux rename-tab`), never leaving it with a generic or unnamed shell tab title.
 Follow the naming and layout conventions in `coding-agent-workflows` (`references/multiplexer-sessions.md` and `references/multiplexer-cmux.md`).
 Starting each harness inside its own checkout ensures it loads that repository's own `AGENTS.md`, project skills, hooks, MCP servers, and dev shell.
@@ -62,6 +66,7 @@ Each brief names:
 - **Scope and isolation:** the target branch or fresh worktree to use and the files or area owned.
 - **Verification command:** the exact check command to run before reporting done (for example `nix flake check` or `cargo test`).
 - **PR and push mode:** whether to open a single-commit pull request, push a branch, or stop for local review, plus an explicit reminder never to self-merge.
+- **Peer messaging boundary:** restrict peer messaging to the plan cohort so the worker session messages only its coordinator and fellow worker sessions participating in the same plan, never unrelated sessions outside the plan.
 
 Wait reactively for peer replies with `wait_for_message` instead of polling terminals or sleeping in a loop.
 
