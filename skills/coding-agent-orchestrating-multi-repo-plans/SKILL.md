@@ -33,7 +33,8 @@ Split multi-repo plan execution across three roles (`Kickoff` → `Orchestrator`
 
 With the `Plan: <Plan name>: ` prefix, the Orchestrator discovers or broadcasts to the entire plan cohort via `agentelegraph` `list_sessions` or `send_message` using `filter: { session_id: "Plan: <Plan name>: *" }` (setting `max_recipients` on `send_message`).
 Follow the naming and layout conventions in `coding-agent-workflows` (`references/multiplexer-sessions.md` and `references/multiplexer-cmux.md`).
-Starting each harness inside its repository's already-trusted main checkout avoids folder-trust prompts while loading that repository's `AGENTS.md`, project skills, hooks, MCP servers, and dev shell.
+Never launch `agy` directly with `--cwd` set to a brand-new git worktree path because Antigravity CLI blocks on an interactive folder-trust prompt for every new worktree path.
+Instead, launch `agy` in the target repository's already-trusted main checkout (loading that repository's `AGENTS.md`, project skills, hooks, MCP servers, and dev shell) and have the worker create and operate on its isolated worktree under `../<repo>.worktrees/<branch>`.
 
 ## Core loop
 
@@ -74,7 +75,7 @@ Send each worker a concise, self-contained leaf brief via `agentelegraph` `send_
 Each brief names:
 
 - **Plan node:** the node ID and its desired end state.
-- **Scope and isolation:** the fresh git worktree off `origin/<default>` to create and use (without modifying the main checkout), plus the files or area owned.
+- **Scope and isolation:** the fresh git worktree off `origin/<default>` to create and use under `../<repo>.worktrees/<branch>` (without modifying the main checkout), plus the files or area owned.
 - **Verification command:** the exact check command to run before reporting done (for example `nix flake check` or `cargo test`).
 - **PR and push mode:** whether to open a single-commit pull request, push a branch, or stop for local review, plus an explicit reminder never to self-merge.
 - **Peer messaging boundary:** restrict peer messaging strictly to the plan cohort (`Plan: <Plan name>: *`) so the worker messages only the Orchestrator and fellow workers in the same plan, never unrelated sessions outside the plan.

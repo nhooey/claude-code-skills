@@ -29,6 +29,17 @@ for f in ~/git/github/owner/skills/skills/*/SKILL.md; do head -3 "$f" | tail -1;
 git -C ~/git/github/owner/skills grep --line-number '^description:' -- 'skills/*/SKILL.md'
 ```
 
+Running allowlisted tools under `BypassSandbox: true` as standalone single commands with directory flags and bare binary names:
+
+```bash
+# Before
+cd ../my-repo.worktrees/feature && PATH="/etc/profiles/per-user/$USER/bin:$PATH" git status && nix flake check
+
+# After (separate tool calls)
+git -C ../my-repo.worktrees/feature status
+nix flake check path:../my-repo.worktrees/feature
+```
+
 ## Fork versus new agent token math
 
 Cached input tokens cost roughly one-tenth of fresh input tokens.

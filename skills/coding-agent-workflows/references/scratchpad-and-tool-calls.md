@@ -18,13 +18,13 @@ _Keep edits in the Edit/Write tools, one-off checks inline, only named data in t
 ## Readable, prefix-matchable tool calls
 
 1. **Short relative paths and directory flags.**
-   Prefer a tool's directory flag (`git -C <path>`, `make -C <path>`) over `cd <path> && ...` so the binary and subcommand stay at the start of the call.
+   Use a tool's directory flag (`git -C <dir>`, `git-marshal -C <dir>`, `plans -C <dir>`, `make -C <dir>`, `nix flake check path:<dir>`) instead of `cd <dir> && ...` so the binary and subcommand stay at the start of the call.
    Avoid repeating long absolute scratchpad paths; read files once with offset/limit instead of piecemeal.
 2. **Descriptions state what and why.**
    Write plain-word tool descriptions explaining the purpose ("Count failing tests in the CI log"), never repeating flags or command text.
-3. **Single literal-prefix commands.**
-   Start each shell call directly with the target binary and subcommand.
-   Avoid `cd <path> && ...`, `&&`-joined sequences, or shell `for` loops when separate literal-prefix commands or batch flags (`git show a b c`, `gh api --paginate`) work, so prefix-based approval matching stays intact.
+3. **Standalone single commands with bare binary names.**
+   Start each shell call directly with a bare binary name on `PATH` and its subcommand (no inline `PATH=...` overrides or hardcoded `/etc/profiles` or `/nix/store` paths).
+   Never chain commands with `cd ... &&`, `&&`, `;`, `|`, or multiline scripts when calling allowlisted tools under `BypassSandbox: true`, and avoid shell `for` loops when separate literal-prefix commands or batch flags (`git show a b c`, `gh api --paginate`) work, so prefix-based approval matching stays intact.
 4. **Trim output with tool options.**
    Use `--max-count`, `--format`, `--jq`, or read offsets/limits rather than `| head | cut | tail`.
    Add `2>&1` only when stderr is needed for the answer.
