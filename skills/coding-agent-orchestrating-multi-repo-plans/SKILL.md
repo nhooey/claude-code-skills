@@ -1,0 +1,88 @@
+---
+name: coding-agent-orchestrating-multi-repo-plans
+description: Load when executing a multi-repository declarative plan graph across target checkouts with cross-repo dependencies, live peer handoffs, or human merge gates. Covers readiness checks, wave planning with `plans ready`, peer discovery and `cmux` spawning via `agentelegraph`, reactive dispatch, and advancing waves across merge gates.
+---
+
+# Orchestrating multi-repo plans
+
+_Drive a declarative plan graph across multiple repositories by running one live interactive session per target checkout, coordinating waves over `agentelegraph`, and stopping cleanly at human merge gates._
+
+## Choosing an execution model
+
+| Execution model               | Skill or reference                                              | Best for                                                                                                            |
+| ----------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Multi-repo plan orchestration | `coding-agent-orchestrating-multi-repo-plans` (this skill)      | Multi-repo declarative plan DAGs with cross-repo dependencies, live handoffs, or interactive review and merge gates |
+| Headless checkout batch       | `coding-agent-workflows` (`references/headless-in-checkout.md`) | Uniform, unattended one-shot sweeps across many repositories with no cross-repo handoffs                            |
+| Subagent delegation           | `coding-agent-workflows` (`references/subagent-delegation.md`)  | Delegated work inside the current repository inheriting this session's skills and working directory                 |
+
+## Core loop
+
+Report a running ETA (`coding-agent-usage-line-report-eta`) before starting a multi-wave run expected to take more than a minute.
+
+### Step 0 — Target-repo readiness check
+
+Before dispatching a wave, verify every repository the wave touches:
+
+- **Clean checkout or dedicated worktree:** confirm each target repository is clean on its default branch or has an isolated git worktree ready for the wave so edits never collide with uncommitted local work.
+- **Current project skills:** check that each target repository's `skills-devshell` or project skills are up to date so target sessions do not run against stale rules or hooks.
+- **Synced default branch:** fetch `origin` and confirm the target checkout's default branch matches upstream before branching new worktrees.
+
+### Step 1 — Wave planning
+
+Run `plans ready` from the plan graph (`software-design-declarative-plan-graph`) to compute the unblocked leaf nodes.
+Group ready nodes by their target repository (`touches:`) so each repository receives one coherent unit of work per branch or worktree.
+Keep machine-wide concurrency bounded so heavy builds do not thrash the host (for example, at most two heavy Nix or Rust checks running in parallel across all repositories).
+
+### Step 2 — Discover live peers first
+
+Call `agentelegraph`'s `list_sessions` before spawning any new terminal or harness.
+Inspect active sessions and their workspaces to avoid collisions:
+
+- **Reuse live repo sessions:** if a healthy session is already running in a target repository's checkout, dispatch the node to that session instead of spawning a second one.
+- **Never share a branch or worktree:** two sessions must never edit the same branch or working tree concurrently; when a repository needs parallel workstreams, isolate each in its own worktree and tab.
+
+### Step 3 — Spawn missing repo sessions in `cmux`
+
+Create a dedicated `cmux` Workspace Group for the multi-repo effort using the format `<plan emoji><phase emoji> <Plan name>` with a sentence-case plan name (capitalize only the first word plus proper nouns and acronyms):
+
+- **Planning phase:** while creating or refining the plan, use a planning phase emoji such as `📝` or `🗺️` (for example `<plan emoji>📝 Multi-repo plan orchestration`).
+- **Implementation phase:** when executing the plan, rename the existing Workspace Group in place to swap the planning emoji for an implementation phase emoji such as `🛠️` or `🚀` (for example `<plan emoji>🛠️ Multi-repo plan orchestration`) so all per-repo workspaces stay grouped together.
+
+For each target repository without a live `agentelegraph` peer, create a named `cmux` workspace inside that Workspace Group pointing at that repository's checkout (`--cwd`) and launch the harness via `agentelegraph launch`.
+Follow the naming and layout conventions in `coding-agent-workflows` (`references/multiplexer-sessions.md` and `references/multiplexer-cmux.md`).
+Starting each harness inside its own checkout ensures it loads that repository's own `AGENTS.md`, project skills, hooks, MCP servers, and dev shell.
+
+### Step 4 — Dispatch over `agentelegraph`
+
+Send each target session a concise, self-contained leaf brief via `agentelegraph` `send_message`, never via terminal keystroke injection.
+Each brief names:
+
+- **Plan node:** the node ID and its desired end state.
+- **Scope and isolation:** the target branch or fresh worktree to use and the files or area owned.
+- **Verification command:** the exact check command to run before reporting done (for example `nix flake check` or `cargo test`).
+- **PR and push mode:** whether to open a single-commit pull request, push a branch, or stop for local review, plus an explicit reminder never to self-merge.
+
+Wait reactively for peer replies with `wait_for_message` instead of polling terminals or sleeping in a loop.
+
+### Step 5 — Advance waves across merge gates
+
+As replies arrive from target sessions, record each pull request URL, commit SHA, and verification outcome against its plan node.
+Stop at human merge and approval gates and present the open pull requests cleanly to the user — never self-merge or bypass review rules.
+Once the user confirms upstream pull requests have merged, sync downstream default branches, trigger any required flake-lock or dependency bumps, update closed plan node states (`software-design-declarative-plan-graph`), and re-run `plans ready` to launch the next wave.
+
+## Your preferences
+
+!`cat "$(dirname "${CLAUDE_SKILL_DIR}")/coding-agent-orchestrating-multi-repo-plans.preferences.md" "${CLAUDE_PROJECT_DIR}/.agents/skills/coding-agent-orchestrating-multi-repo-plans.preferences.md" 2>/dev/null || true`
+
+If your agent doesn't run the line above, read these files yourself if they exist: `coding-agent-orchestrating-multi-repo-plans.preferences.md` next to this skill's folder, then `.agents/skills/coding-agent-orchestrating-multi-repo-plans.preferences.md` in the project.
+A project's file overrides the user's, and the user's overrides this skill's defaults.
+
+## Related skills
+
+When one of these applies and it's in your skill listing, load it without asking.
+If it isn't in your listing, tell the user which skill is missing and ask whether to install it from the same collection this skill came from; don't apply it from memory.
+
+- `agentelegraph`: register, discover, send, and receive durable peer messages across live interactive coding-agent sessions.
+- `coding-agent-usage-line-report-eta`: running ETA reports for tasks longer than a minute.
+- `coding-agent-workflows`: interactive multiplexer session management (`cmux`/`tmux`), headless checkout runs, and subagent delegation.
+- `software-design-declarative-plan-graph`: authoring, validating, querying (`plans ready`), and closing declarative Markdown plan graphs.
