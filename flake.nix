@@ -32,6 +32,16 @@
         treefmt-nix.follows = "treefmt-nix";
       };
     };
+    agent-plugins-nix = {
+      url = "github:nhooey/agent-plugins-nix";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        systems.follows = "systems";
+        flake-parts.follows = "flake-parts";
+        treefmt-nix.follows = "treefmt-nix";
+        agent-skills-nix.follows = "agent-skills-nix";
+      };
+    };
     document-skills = {
       url = "github:nhooey/document-skills";
       inputs = {
@@ -239,6 +249,7 @@
           packages = base.packages.${system} // {
             hooks-plugin = import ./nix/hooks-plugin.nix {
               inherit pkgs scriptInputs;
+              inherit (inputs.agent-plugins-nix.lib) mkClaudePlugin;
               src = ./plugin;
               hookScripts = [
                 ./skills/coding-agent-workflows/scripts/session-build-limits.sh
