@@ -60,6 +60,7 @@ Claude Code supports native MCP Channels push notifications for `agentelegraph`;
 - **`session-build-limits.sh` (`SessionStart`):** appends `export` lines to `CLAUDE_ENV_FILE` (exits 0 silently if unset); reads `- Share: <N>` from `coding-agent-session-build-limits.preferences.md`.
   Not active under `--bare`; avoid duplicate `settings.json` hooks.
 - **`scratchpad-guard.sh` (`PreToolUse` on `Bash|Write|Edit`, `SubagentStart`):** guards against program files and `source` under temporary roots and reminds subagents of edit-tool and readable-command rules; reads `Scratchpad guard: deny | remind | off` from `coding-agent-scratchpad-scripts.preferences.md` (default `remind`).
+- **`tool-call-guard.sh` (`PreToolUse` on `Bash|run_command|Read|read_file`):** blocks prefix-breaking `cd ... &&` chains for `git`, `git-marshal`, `plans`, and `nix`, and blocks reads of `~/.gemini/antigravity-cli/*.json` outside `brain/` and `worktrees/`; reads `Tool call guard: deny | remind | off` from `coding-agent-workflows.preferences.md` (default `deny`).
 - **`memory-write-reminder.sh` (`PreToolUse` on `Write|Edit`):** reminds the session on the first write under `~/.claude/projects/*/memory/` to route the lesson to its owning layer.
 
 ## Plugin testing and loading

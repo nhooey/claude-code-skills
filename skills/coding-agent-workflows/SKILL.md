@@ -1,6 +1,6 @@
 ---
 name: coding-agent-workflows
-description: Load for subagents, headless/cmux/tmux, tool/scratchpad hygiene, existing tools, questions, feedback, build limits, VPN blocks, skills/plugins.
+description: Load for subagents, headless/cmux/tmux, tool/scratchpad hygiene (cd &&, BypassSandbox, standalone commands), existing tools, questions, feedback, build limits, VPN blocks, skills/plugins.
 ---
 
 # Coding-agent workflows

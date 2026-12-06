@@ -22,6 +22,15 @@
         ]
       },
       {
+        "matcher": "Bash|run_command|Read|read_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/tool-call-guard.sh\""
+          }
+        ]
+      },
+      {
         "matcher": "Write|Edit",
         "hooks": [
           {
