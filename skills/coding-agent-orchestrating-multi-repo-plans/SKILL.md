@@ -71,6 +71,12 @@ As replies arrive from target sessions, record each pull request URL, commit SHA
 Stop at human merge and approval gates and present the open pull requests cleanly to the user — never self-merge or bypass review rules.
 Once the user confirms upstream pull requests have merged, sync downstream default branches, trigger any required flake-lock or dependency bumps, update closed plan node states (`software-design-declarative-plan-graph`), and re-run `plans ready` to launch the next wave.
 
+Once a target session's pull requests have merged and it has no remaining waves in the plan, run an explicit exit handshake to reclaim resources:
+
+1. Send the target session a wrap-up message over `agentelegraph` asking it to cancel any active `wait_for_message` listener, not re-park, and reply `"ready for exit"`.
+2. Receive the `"ready for exit"` reply over `agentelegraph`.
+3. Immediately exit the harness in that `cmux` workspace (and close the workspace if no longer needed) to free memory and CPU right away, since the session remains resumable by conversation ID if needed later.
+
 ## Your preferences
 
 !`cat "$(dirname "${CLAUDE_SKILL_DIR}")/coding-agent-orchestrating-multi-repo-plans.preferences.md" "${CLAUDE_PROJECT_DIR}/.agents/skills/coding-agent-orchestrating-multi-repo-plans.preferences.md" 2>/dev/null || true`
