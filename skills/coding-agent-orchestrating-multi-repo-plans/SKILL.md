@@ -1,11 +1,11 @@
 ---
 name: coding-agent-orchestrating-multi-repo-plans
-description: Load when executing a multi-repository declarative plan graph across target checkouts with cross-repo dependencies, live peer handoffs, or human merge gates. Covers readiness checks, wave planning with `plans ready`, peer discovery and `cmux` spawning via `agentelegraph`, reactive dispatch, and advancing waves across merge gates.
+description: Load when executing a multi-repository declarative plan graph across target checkouts with cross-repo dependencies, live peer handoffs, or human merge gates. Covers Kickoff/Orchestrator/Worker roles, cmux layout and cohort naming, broker preflight, wave planning, merge-gate watching, and exit teardown.
 ---
 
 # Orchestrating multi-repo plans
 
-_Drive a declarative plan graph across multiple repositories by running one live interactive session per target checkout, coordinating waves over `agentelegraph`, and stopping cleanly at human merge gates._
+_Drive a declarative plan graph across multiple repositories by running a dedicated Orchestrator and one live Worker per target checkout, coordinating waves over `agentelegraph`, watching merge gates automatically, and tearing down sessions cleanly._
 
 ## Choosing an execution model
 
@@ -14,6 +14,26 @@ _Drive a declarative plan graph across multiple repositories by running one live
 | Multi-repo plan orchestration | `coding-agent-orchestrating-multi-repo-plans` (this skill)      | Multi-repo declarative plan DAGs with cross-repo dependencies, live handoffs, or interactive review and merge gates |
 | Headless checkout batch       | `coding-agent-workflows` (`references/headless-in-checkout.md`) | Uniform, unattended one-shot sweeps across many repositories with no cross-repo handoffs                            |
 | Subagent delegation           | `coding-agent-workflows` (`references/subagent-delegation.md`)  | Delegated work inside the current repository inheriting this session's skills and working directory                 |
+
+## Roles
+
+Split multi-repo plan execution across three roles (`Kickoff` → `Orchestrator` → `Worker`):
+
+- **Kickoff (top-level session):** verifies broker health (`agentelegraph launch --check-broker ...` or `/healthz`), creates the `cmux` Workspace Group at the end of the Workspace Groups list, and launches the `Orchestrator` directly in a terminal tab named `Orchestrator` inside the Workspace Group's own anchor workspace (`--cwd` at the plan-owning repository's already-trusted main checkout).
+- **Orchestrator (runs inside the group's anchor workspace):** drives Steps 0–5, covering target-repo readiness, `plans ready` wave planning, live peer discovery, spawning missing repo workspaces, reactive dispatch, wave-merge watching, exit handshakes, and end-of-plan teardown.
+- **Worker (runs inside a child workspace per target repository):** creates and works inside its own fresh git worktree off `origin/<default>` (never modifying the main checkout), communicates only with the `Orchestrator` and fellow workers in the same plan cohort, never self-merges, and obeys the `"ready for exit"` handshake.
+
+## Layout and naming
+
+| Entity          | `cmux` placement                                              | Workspace & tab name                                                                                                                   | Session name & `agentelegraph` `session_id`                                                                                   | Working directory (`--cwd`)                                                                  |
+| --------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Workspace Group | End of the `cmux` Workspace Groups list                       | `<plan emoji><phase emoji> <Plan name>` (sentence-case plan name; swap planning emoji e.g. `📝` in place for implementation e.g. `🛠️`) | —                                                                                                                             | —                                                                                            |
+| Orchestrator    | Workspace Group's own anchor workspace (not a separate child) | Terminal tab: `Orchestrator`                                                                                                           | `Plan: <Plan name>: Orchestrator`                                                                                             | Plan-owning repository's already-trusted main checkout                                       |
+| Worker          | Child workspace inside the Workspace Group                    | Workspace & terminal tab: `<repo>`                                                                                                     | `Plan: <Plan name>: <repo>` (or `Plan: <Plan name>: <repo>: <role>` only when multiple separate agents run for the same repo) | Target repository's already-trusted main checkout (never `.worktrees/`, which prompts trust) |
+
+With the `Plan: <Plan name>: ` prefix, the Orchestrator discovers or broadcasts to the entire plan cohort via `agentelegraph` `list_sessions` or `send_message` using `filter: { session_id: "Plan: <Plan name>: *" }` (setting `max_recipients` on `send_message`).
+Follow the naming and layout conventions in `coding-agent-workflows` (`references/multiplexer-sessions.md` and `references/multiplexer-cmux.md`).
+Starting each harness inside its repository's already-trusted main checkout avoids folder-trust prompts while loading that repository's `AGENTS.md`, project skills, hooks, MCP servers, and dev shell.
 
 ## Core loop
 
@@ -35,52 +55,46 @@ Keep machine-wide concurrency bounded so heavy builds do not thrash the host (fo
 
 ### Step 2 — Discover live peers first
 
-Call `agentelegraph`'s `list_sessions` before spawning any new terminal or harness.
+Call `agentelegraph`'s `list_sessions` (filtering by `session_id: "Plan: <Plan name>: *"` for the active cohort, plus checking other live sessions in the same workspace) before spawning any new terminal or harness.
 Inspect active sessions and their workspaces to avoid collisions:
 
 - **Reuse live repo sessions:** if a healthy session is already running in a target repository's checkout, dispatch the node to that session instead of spawning a second one.
 - **Never share a branch or worktree:** two sessions must never edit the same branch or working tree concurrently; when a repository needs parallel workstreams, isolate each in its own worktree and tab.
 
-### Step 3 — Spawn missing repo sessions in `cmux`
+### Step 3 — Broker preflight and spawning missing workers
 
-Create a dedicated `cmux` Workspace Group for the multi-repo effort, placed at the end of the `cmux` Workspace Groups list, using the format `<plan emoji><phase emoji> <Plan name>` with a sentence-case plan name (capitalize only the first word plus proper nouns and acronyms):
-
-- **Planning phase:** while creating or refining the plan, use a planning phase emoji such as `📝` or `🗺️` (for example `<plan emoji>📝 Multi-repo plan orchestration`).
-- **Implementation phase:** when executing the plan, rename the existing Workspace Group in place to swap the planning emoji for an implementation phase emoji such as `🛠️` or `🚀` (for example `<plan emoji>🛠️ Multi-repo plan orchestration`) so all per-repo workspaces stay grouped together.
-
-When kicking off a multi-repo plan from a top-level session, host the plan orchestrator directly in a terminal tab named `Orchestrator` inside the Workspace Group's own anchor workspace (with `--cwd` at the plan-owning repository's already-trusted main checkout) rather than creating a separate child workspace for it.
-Set the orchestrator's native session title and `agentelegraph` `session_id` to `Orchestrator: <Plan name>` with a sentence-case plan name (for example `Orchestrator: Multi-repo plan orchestration`).
-Because clicking the Workspace Group node in `cmux` opens that anchor workspace, placing only target-repository worker workspaces as children inside the group keeps the orchestrator at the group root and leaves the top-level session uncluttered.
-For each target repository without a live `agentelegraph` peer, create a named `cmux` workspace inside that Workspace Group pointing at that repository's already-trusted main checkout (`--cwd`) and launch the harness via `agentelegraph launch`.
-Always open workspaces in the main checkout, never in a `.worktrees/<branch>` path (which triggers a new folder-trust prompt in the harness), and direct the worker session in its brief to create and work inside its own fresh git worktree off `origin/<default>` without modifying the main checkout.
-Explicitly name every spawned `cmux` terminal tab to match the repository or session name (for example via the declarative `--layout` tab title or `cmux rename-tab`), never leaving it with a generic or unnamed shell tab title.
-Follow the naming and layout conventions in `coding-agent-workflows` (`references/multiplexer-sessions.md` and `references/multiplexer-cmux.md`).
-Starting each harness inside its own checkout ensures it loads that repository's own `AGENTS.md`, project skills, hooks, MCP servers, and dev shell.
+Always verify broker health (`agentelegraph launch --check-broker ...` or `/healthz`) before spawning workspaces so harnesses never boot without MCP tools.
+For each target repository without a live `agentelegraph` peer, create a child `cmux` workspace inside the Workspace Group following the Layout and naming table and launch the harness via `agentelegraph launch`.
+Explicitly name every spawned `cmux` terminal tab to match the table (for example via `--layout` tab title or `cmux rename-tab`), never leaving a generic or unnamed shell tab title.
+If a spawned worker fails to register, inspect its terminal with `cmux read-screen`, revoke any queued message via `revoke_message`, and exit and relaunch once the broker is healthy — never inject task briefs with `cmux send`.
 
 ### Step 4 — Dispatch over `agentelegraph`
 
-Send each target session a concise, self-contained leaf brief via `agentelegraph` `send_message`, never via terminal keystroke injection.
+Send each worker a concise, self-contained leaf brief via `agentelegraph` `send_message`, never via terminal keystroke injection.
 Each brief names:
 
 - **Plan node:** the node ID and its desired end state.
-- **Scope and isolation:** the target branch or fresh worktree to use and the files or area owned.
+- **Scope and isolation:** the fresh git worktree off `origin/<default>` to create and use (without modifying the main checkout), plus the files or area owned.
 - **Verification command:** the exact check command to run before reporting done (for example `nix flake check` or `cargo test`).
 - **PR and push mode:** whether to open a single-commit pull request, push a branch, or stop for local review, plus an explicit reminder never to self-merge.
-- **Peer messaging boundary:** restrict peer messaging to the plan cohort so the worker session messages only its coordinator and fellow worker sessions participating in the same plan, never unrelated sessions outside the plan.
+- **Peer messaging boundary:** restrict peer messaging strictly to the plan cohort (`Plan: <Plan name>: *`) so the worker messages only the Orchestrator and fellow workers in the same plan, never unrelated sessions outside the plan.
 
 Wait reactively for peer replies with `wait_for_message` instead of polling terminals or sleeping in a loop.
 
-### Step 5 — Advance waves across merge gates
+### Step 5 — Watch merge gates, advance waves, and tear down
 
-As replies arrive from target sessions, record each pull request URL, commit SHA, and verification outcome against its plan node.
-Stop at human merge and approval gates and present the open pull requests cleanly to the user — never self-merge or bypass review rules.
-Once the user confirms upstream pull requests have merged, sync downstream default branches, trigger any required flake-lock or dependency bumps, update closed plan node states (`software-design-declarative-plan-graph`), and re-run `plans ready` to launch the next wave.
+As replies arrive from workers, record each pull request URL, commit SHA, and verification outcome against its plan node.
+Stop at human merge and approval gates and present open pull requests cleanly to the user — never self-merge or bypass review rules.
+Arm `git-marshal watch --exit-on-event --pr <owner/repo#num> ...` for each wave's open pull requests (per `github-pull-requests`) so the Orchestrator wakes automatically when upstream pull requests merge and advances to the next wave without manual nudges.
+Once upstream pull requests merge, sync downstream default branches, trigger any required flake-lock or dependency bumps, update closed plan node states (`software-design-declarative-plan-graph`), and re-run `plans ready` to launch the next wave.
 
-Once a target session's pull requests have merged and it has no remaining waves in the plan, run an explicit exit handshake to reclaim resources:
+Once a worker's pull requests have merged and it has no remaining waves in the plan, run an explicit exit handshake to reclaim resources:
 
-1. Send the target session a wrap-up message over `agentelegraph` asking it to cancel any active `wait_for_message` listener, not re-park, and reply `"ready for exit"`.
+1. Send the worker a wrap-up message over `agentelegraph` asking it to cancel any active `wait_for_message` listener, not re-park, and reply `"ready for exit"`.
 2. Receive the `"ready for exit"` reply over `agentelegraph`.
-3. Immediately exit the harness in that `cmux` workspace (and close the workspace if no longer needed) to free memory and CPU right away, since the session remains resumable by conversation ID if needed later.
+3. Immediately exit the harness in that `cmux` workspace (and close the workspace if no longer needed) to free memory and CPU right away, since the conversation remains resumable by ID if needed later.
+
+When the entire plan completes, delete the finished plan in git (`software-design-declarative-plan-graph`), complete exit handshakes for all remaining workers, close the worker workspaces and the Workspace Group, and mark the Orchestrator ready for exit.
 
 ## Your preferences
 
@@ -97,4 +111,5 @@ If it isn't in your listing, tell the user which skill is missing and ask whethe
 - `agentelegraph`: register, discover, send, and receive durable peer messages across live interactive coding-agent sessions.
 - `coding-agent-usage-line-report-eta`: running ETA reports for tasks longer than a minute.
 - `coding-agent-workflows`: interactive multiplexer session management (`cmux`/`tmux`), headless checkout runs, and subagent delegation.
+- `github-pull-requests`: pull request status, watching merge events (`git-marshal watch`), and public-text privacy.
 - `software-design-declarative-plan-graph`: authoring, validating, querying (`plans ready`), and closing declarative Markdown plan graphs.
