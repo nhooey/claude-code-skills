@@ -84,6 +84,7 @@ Each brief names:
 - **Verification command:** the exact check command to run before reporting done (for example `nix flake check` or `cargo test`).
 - **PR and push mode:** whether to open a single-commit pull request, push a branch, or run in overnight commit-only mode (local verified commits without pushing or opening pull requests), plus an explicit reminder never to self-merge.
 - **Peer messaging boundary:** restrict peer messaging strictly to the plan cohort (`Plan: <Plan name>: *`) so the worker messages only the Orchestrator and fellow workers in the same plan, never unrelated sessions outside the plan.
+- **Skill-trigger hygiene:** state task goals, scope, constraints, and starting pointers without `"read these skills"` lists, explicit `SKILL.md` paths, closed `"First, read:"` lists, or inlined skill procedures so each worker triggers and loads its own checkout's skills normally.
 
 Wait reactively for peer replies with `wait_for_message` instead of polling terminals or sleeping in a loop.
 
