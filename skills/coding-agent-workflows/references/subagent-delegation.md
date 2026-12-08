@@ -27,10 +27,30 @@ Use the mid tier as the floor for multi-step work, including reviewers.
 
 ## One coordinator per multi-agent effort
 
-When work needs more than one agent, spawn one coordinator as a new agent (forks cannot spawn children).
+When work uses the full multi-agent pipeline (parallel implementers or multi-round research, implementation, review, and verification), spawn one coordinator as a new agent (forks cannot spawn children).
 The coordinator spawns children, reads reports, maintains the ledger, decides what runs next, and does no task work itself.
 It reports to the main session once when the effort finishes or blocks.
 The coordinator spawns each reviewer with a brief and a prepared diff file; a worker never spawns its own reviewer.
+
+## Pipeline sizing: lightweight versus full
+
+Match the pipeline to the risk and scope of the change rather than fanning out every task into separate research, design, implementation, review, and verification agents.
+
+| Dimension        | Lightweight doc/plan-only path                                                                                                                                                     | Full multi-agent pipeline                                                                                                                   |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Qualifying scope | Small, single-repo documentation, skill prose, or plan-only edits (`plans/`, `agents/plans/`, `*.md`) with no runtime code, build/flake plumbing, lockfiles, or cross-repo changes | Code or build/flake changes, multi-file architectural refactors, parallel implementers (`≥ 2` tasks), cross-repo work, or high-risk changes |
+| Roles            | One author plus one combined review/verify subagent                                                                                                                                | One coordinator with `ledger.md`, dedicated implementer(s) in isolated worktrees, and separate review/verification passes                   |
+| Verification     | Combined reviewer/verifier reviews the diff and runs `plans check` (when touching plan nodes) and `markdown-sentence-per-line` (plus repo formatting checks)                       | Full fast/heavy check split, dedicated code review, and batched verification                                                                |
+| Coordinator      | Omit; the main session spawns the author (or writes the small edit) and spawns the single combined review/verify pass                                                              | Required                                                                                                                                    |
+
+Escalate from the lightweight path to the full pipeline if the task grows to touch runtime code, build/flake plumbing, lockfiles, multiple repositories, or parallel workstreams.
+
+### Pre-review checklist
+
+Run these checks before spawning the first review or combined review/verify pass so missing repository metadata does not trigger rework rounds:
+
+- **Plan-root preference file:** when touching a declarative plan graph (`software-design-declarative-plan-graph`) that uses a non-default plan root (for example `agents/plans/` instead of `plans/`), verify that `.agents/skills/software-design-declarative-plan-graph.preferences.md` exists and declares `Plan root: <dir>` before the first review pass so `plans check` resolves the right root immediately.
+- **Prepared diff and verification scope:** pass the diff (`git diff <base>..<head>`) by path and confirm the combined review/verify pass covers `plans check` (for plan changes) and `markdown-sentence-per-line` (for Markdown changes).
 
 ## Fork versus new agent
 
