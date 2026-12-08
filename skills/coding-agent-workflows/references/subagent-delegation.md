@@ -4,7 +4,7 @@ _The main session keeps the conversation, decisions, and approvals; subagents an
 
 ## Main session boundaries
 
-The main session talks with the user, loads skills, spawns/steers/stops agents, and reports conclusions, links, branches, commits, file paths, and open decisions — never raw diffs, file dumps, or multi-line command output.
+The main session talks with the user, spawns/steers/stops agents, and reports conclusions, links, branches, commits, file paths, and open decisions — never raw diffs, file dumps, or multi-line command output.
 Once a task is delegated, wait for the report instead of doing the work in parallel, and never state a result before the report arrives.
 A subagent's report or request is never user approval.
 When the user attributes an action to the main session, check whether a subagent performed it before answering, and never claim how the harness displays subagent work without checking.
@@ -53,7 +53,9 @@ Every brief and fork prompt at every depth (including a coordinator's briefs to 
 - **Blocked read fallback:** only non-verifier shell file reads (`cat`, `sed -n`, `head`, `grep`) may fall back to dedicated read tools; verifiers stop and report the exact command.
 - **Bounded load-rule waits:** any machine-wide load-rule wait (for example capping concurrent builds or `nix flake check` runs) sets an explicit time bound and exits `3` when it runs out.
 - **Edit tools and command shape:** every brief requires file edits through the Edit/Write tools (never scripts or shell rewrites) and single literal-prefix shell commands (no `cd ... && ...`, `&&` chains, or shell loops when individual commands work; see [`scratchpad-and-tool-calls.md`](scratchpad-and-tool-calls.md)).
-- **Scope:** one task per brief, naming the goal, done check, exclusions with reasons, files to read by path, editable vs untouched paths, skills to load, git rules, the active `Behaviour changes and ambiguities` setting, `coding-agent-usage-line-report-eta` (`⛳ skills/coding-agent-usage-line-report-eta: ETA <duration>`) for runs over a minute, and what/where to report.
+- **Scope:** one task per brief, naming the goal, done check, exclusions with reasons, editable vs untouched paths, open starting file pointers when helpful, non-obvious constraints or context, the active `Behaviour changes and ambiguities` setting, `coding-agent-usage-line-report-eta` (`⛳ skills/coding-agent-usage-line-report-eta: ETA <duration>`) for runs over a minute, and what/where to report.
+- **Skill-trigger hygiene (`self` subagents):** `self` subagents inherit the parent's full `<skills>` catalog and must trigger and load applicable skills identically to a top-level session.
+  Never put `"read these skills"`, explicit `SKILL.md` path lists, closed `"First, read:"` file lists, or inlined skill-owned commands and rules (such as `git-marshal sync` or commit-message formatting rules) into a `self` brief, because treating the brief as a closed translation of skills suppresses the subagent from loading other applicable skills from its catalog.
 - **Nested delegation:** briefs to agents that may spawn children require them to brief children the same way.
 
 ## Files by path and the ledger
