@@ -44,7 +44,7 @@ For step-by-step examples and checklists (tool-call rewrites, fork vs new-agent 
 
 - **Blocked-command opening:** every subagent brief and fork prompt opens verbatim with the blocked-command sentences in [`references/subagent-delegation.md`](references/subagent-delegation.md#every-brief).
 - **Edits through file tools:** change files with the runtime's edit/write tools, never a generated script or shell rewrite, and never `source` a generated file.
-- **Worktree isolation:** parallel implementers and headless runs work in dedicated git worktrees and verify `pwd` and `git branch --show-current` before editing.
+- **Worktree isolation:** parallel implementers and headless runs work in dedicated git worktrees, verify `pwd` and `git branch --show-current` before editing, and release them with `worktrees release` rather than removing them manually.
 - **Running ETA format:** tasks over a minute report `⛳ skills/coding-agent-usage-line-report-eta: ETA <duration>` (for example `4m`) for `agentree-statusline`.
 
 ## Preferences
@@ -61,5 +61,5 @@ If it isn't in your listing, tell the user which skill is missing and ask whethe
 - `coding-agent-browser-workflows`: browser selection, outbound browser drafting, and Chrome review queues.
 - `coding-agent-kanban-turn-responses`: kanban turn-response formatting and `open`, `reassess`, and `Expand` commands.
 - `coding-agent-usage-line-report-eta`: running ETA reports for tasks longer than a minute.
-- `shell-hygiene`: turn repeated commands into documented project tools and delete finished worktrees and files by explicit path, never by glob.
+- `shell-hygiene`: turn repeated commands into documented project tools and delete files by explicit path, never by glob.
 - `software-design-declarative-plan-graph`: write and check proposed plan nodes for non-skill lessons.
