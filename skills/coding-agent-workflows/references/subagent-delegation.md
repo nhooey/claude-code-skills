@@ -69,6 +69,7 @@ Every brief and fork prompt at every depth (including a coordinator's briefs to 
 Each implementer editing files works in its own git worktree on its own branch; read-only agents share the checkout.
 Every implementer brief gives the worktree's absolute path and branch, and the agent runs `pwd` and `git branch --show-current` first, stopping if either does not match.
 Verify a reported commit with `git -C <worktree> log --oneline -1` before merging or pushing.
+When dispatching `≥ 2` parallel PR implementers in the same repository, brief them to run fast checks only (unless touching build/flake plumbing or lockfiles) and have the coordinator run one batched heavy check across the wave using the cancel-vs-queue heuristic in [`session-build-limits.md`](session-build-limits.md).
 Once reviewed and merged, remove the worktree and branch by explicit path and name (`shell-hygiene`, `git-hygiene-and-workflows`).
 
 ## Behaviour changes and ambiguities
