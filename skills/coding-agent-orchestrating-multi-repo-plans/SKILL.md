@@ -22,6 +22,7 @@ Split multi-repo plan execution strictly across three roles (`Kickoff` → `Orch
 - **Kickoff (top-level session):** verifies broker health (`agentelegraph launch --check-broker ...` or `/healthz`), creates the plan's dedicated `cmux` Workspace Group at the end of the Workspace Groups list, spawns ONLY the `Orchestrator` in a terminal tab named `Orchestrator` inside that Workspace Group's own anchor workspace (`--cwd` at the plan-owning repository's already-trusted main checkout), sends the plan brief to the `Orchestrator` over `agentelegraph`, waits for the `Orchestrator` to confirm takeover, and steps out.
   Kickoff must never spawn `Worker` workspaces or dispatch leaf work itself; `Orchestrator` exclusively owns spawning and managing every `Worker` workspace inside that same Workspace Group.
 - **Orchestrator (runs inside the group's anchor workspace):** confirms takeover to `Kickoff` over `agentelegraph`, then drives Steps 0–5: target-repo readiness, `plans ready` wave planning, live peer discovery, spawning and managing all `Worker` workspaces inside the plan's Workspace Group, reactive dispatch, wave-merge watching (or overnight commit-only collection), exit handshakes, and end-of-plan teardown.
+  The Orchestrator coordinates only and must never perform repo-specific code or config implementation itself; delegate every target repository's work to a dedicated child `Worker` workspace inside the plan's Workspace Group (keeping only plan-graph bookkeeping and plan-close updates on the Orchestrator).
 - **Worker (runs inside a child workspace of the same Workspace Group, one per target repository):** creates and works inside its own fresh git worktree off `origin/<default>` (never modifying the main checkout), communicates only with the `Orchestrator` and fellow workers in the same plan cohort, never self-merges, and obeys the `"ready for exit"` handshake.
 
 ## Layout and naming
@@ -61,16 +62,17 @@ Keep machine-wide concurrency bounded so heavy builds do not thrash the host (fo
 ### Step 2 — Discover live peers first
 
 Call `agentelegraph`'s `list_sessions` (filtering by `session_id: "Plan: <Plan name>: *"` for the active cohort, plus checking other live sessions in the same workspace) before spawning any new terminal or harness.
-Inspect active sessions and their workspaces to avoid collisions:
+Inspect active sessions and their workspaces to keep plan ownership clean and avoid collisions:
 
-- **Reuse live repo sessions:** if a healthy session is already running in a target repository's checkout, dispatch the node to that session instead of spawning a second one.
-- **Never share a branch or worktree:** two sessions must never edit the same branch or working tree concurrently; when a repository needs parallel workstreams, isolate each in its own worktree and tab.
+- **Dedicated plan workers, no unrelated session reuse:** reuse only an already-spawned worker in the **same plan cohort** (`Plan: <Plan name>: *`) or a **singleton system coordinator** (such as `MyNixOS: Release + Switch`) that owns serialized machine-wide releases and switches.
+  Never dispatch repo-specific work to an unrelated live session in another Workspace Group, and never have the `Orchestrator` do repo-specific implementation itself; always spawn a dedicated child `Worker` workspace (`Plan: <Plan name>: <repo>`) inside the plan's Workspace Group.
+- **Never share a branch or worktree:** two sessions must never edit the same branch or working tree concurrently; each plan worker isolates its work in a fresh git worktree off `origin/<default>`.
 
 ### Step 3 — Broker preflight and spawning missing workers
 
 Run this step from the `Orchestrator` only (never from `Kickoff`).
 Always verify broker health (`agentelegraph launch --check-broker ...` or `/healthz`) before spawning workspaces so harnesses never boot without MCP tools.
-For each target repository without a live `agentelegraph` peer, create a child `cmux` workspace inside the plan's dedicated Workspace Group following the Layout and naming table and launch the harness via `agentelegraph launch`.
+For each target repository without a dedicated `Plan: <Plan name>: <repo>` worker in the cohort (excluding singleton system coordinators such as `MyNixOS: Release + Switch`), create a child `cmux` workspace inside the plan's dedicated Workspace Group following the Layout and naming table and launch the harness via `agentelegraph launch`.
 Explicitly name every spawned `cmux` terminal tab to match the table (for example via `--layout` tab title or `cmux rename-tab`), never leaving a generic or unnamed shell tab title.
 If a spawned worker fails to register, inspect its terminal with `cmux read-screen`, revoke any queued message via `revoke_message`, and exit and relaunch once the broker is healthy — never inject task briefs with `cmux send`.
 
