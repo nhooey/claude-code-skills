@@ -28,3 +28,12 @@ The default `Share` is `3` (configured via `- Share: <N>` in `~/.agents/skills/c
 - **Nix builds:** these variables do not reach `nix-daemon`, which uses its own `max-jobs` and `cores`; headless admission control bounds Nix across concurrent runs (see [`headless-in-checkout.md`](headless-in-checkout.md)).
 
 For Claude Code's `SessionStart` plugin hook (`CLAUDE_ENV_FILE`) and installation details, see [`../harness/claude-code.md`](../harness/claude-code.md#hooks-plugin).
+
+## Two-tier testing and cancel-vs-queue heuristic
+
+Avoid running `N` concurrent full `nix flake check` or full-suite builds for parallel pull requests in the same repository:
+
+- **Two-tier split:** when dispatching `≥ 2` parallel PR subagents in the same repository, instruct subagents to run fast checks only (compile, lint, fast unit tests, `plans check`, formatter) unless their PR touches build/flake plumbing or lockfiles (`flake.nix`, `Cargo.toml`, `*.lock`, Nix modules), and let the coordinator run one batched heavy check across the wave.
+- **Cancel-vs-queue when a new PR becomes ready during an active heavy check:**
+  - **Let the active run finish and queue the rest** if it is past `~25%` elapsed, has `< ~60s` remaining, or has already been restarted once (`restart_count >= 1`), so its PRs become mergeable without starvation and all newly ready PRs coalesce into one next batched run.
+  - **Cancel and restart at most once** only when the active run just started (`< 25%` elapsed and `restart_count == 0`).
