@@ -41,7 +41,7 @@ Key flags (`run_headless.py --help` lists all): `--job`, `--label`, `--where wor
 - **Priority & admission:** on macOS runs under `taskpolicy -c utility` and waits on `kern.memorystatus_vm_pressure_level` (2/4) or free space below `git-worktree-manager disk --format json` (fallback `WORKTREE_MANAGER_FLOOR_BUILD_GB`, else 70 GB).
 - **Nix/direnv:** runs `git-worktree-manager provision --format json <worktree>` and wraps in `direnv exec <workdir>` only when `direnv` is `done`.
 - **Logs & status:** writes stderr progress (`--progress-every`, default 60s), final JSON to stdout and `$XDG_STATE_HOME/coding-agent-headless/<job>/<label>.outcome.json` (exit 0 ok, 1 failed/timed out, 2 bad args, 3 skipped, 255 usage limit), and atomic `<label>.status.json` (`--status-every`, default 10s) for `coding-agent-headless-runs`.
-- **Auth & worktree locking:** refuses `ANTHROPIC_API_KEY` unless `--allow-api-key`, locks the worktree while running, sweeps landed worktrees before start, and calls `git-worktree-manager finish` (or `clean`) on exit.
+- **Auth & worktree locking:** refuses `ANTHROPIC_API_KEY` unless `--allow-api-key`, sweeps landed worktrees before start, creates/claims locked worktrees with `git-worktree-manager new`/`claim` and releases them in `finally` with `git-worktree-manager release` (falling back to `git worktree add --lock --reason` and `git worktree unlock` when absent), and calls `git-worktree-manager finish` (or `clean`) on exit.
 
 ## Interactive sessions
 

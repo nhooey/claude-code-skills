@@ -68,12 +68,15 @@ FAKE_CLAUDE = textwrap.dedent(
         print(json.dumps({{"type": "result", "is_error": True, "result": "tests failed"}}))
         sys.exit(1)
     print(json.dumps({{"type": "system", "subtype": "init", "session_id": "sess-1"}}), flush=True)
-    if mode in ("commit", "commit-build"):
+    if mode in ("commit", "commit-build", "commit-pr", "commit-fail"):
         import subprocess
         open("work.txt", "w").write("work\\n")
         subprocess.run(["git", "add", "work.txt"], check=True)
         subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com",
                         "commit", "-q", "-m", "work"], check=True)
+    if mode == "commit-fail":
+        print(json.dumps({{"type": "result", "is_error": True, "result": "tests failed after commit"}}))
+        sys.exit(1)
     if mode in ("commit-build", "build"):
         os.makedirs("build")
         open(os.path.join("build", "out.o"), "w").write("output\\n")
@@ -85,7 +88,9 @@ FAKE_CLAUDE = textwrap.dedent(
             {{"type": "text", "text": "Plan.\\n⛳ skills/coding-agent-usage-line-report-eta: ETA 4m"}}]}}}}), flush=True)
         print('{{"type":"assistant","message":{{"content":[{{"type":"tool_use","id":"toolu_1","name":"Bash","input":{{}}}}]}}}}', flush=True)
         time.sleep(1.5)
-    print(json.dumps({{"type": "result", "is_error": False, "result": "done in " + os.getcwd(),
+    done_text = ("opened https://github.com/nhooey/example/pull/42"
+                 if mode == "commit-pr" else "done in " + os.getcwd())
+    print(json.dumps({{"type": "result", "is_error": False, "result": done_text,
                        "session_id": "sess-1", "num_turns": 3}}))
     """
 )
@@ -110,8 +115,10 @@ FAKE_MANAGER = textwrap.dedent(
     command, target = args[0], args[-1]
     with open(os.path.join(env["FAKE_CLAUDE_RECORD"], "manager.jsonl"), "a") as f:
         f.write(json.dumps([os.getcwd(), args]) + "\\n")
-    def lock_reason():
-        gitdir = subprocess.run(["git", "-C", target, "rev-parse", "--absolute-git-dir"],
+    def opt(name, default=None):
+        return args[args.index(name) + 1] if name in args else default
+    def lock_reason(path=target):
+        gitdir = subprocess.run(["git", "-C", path, "rev-parse", "--absolute-git-dir"],
                                 capture_output=True, text=True).stdout.strip()
         lock = os.path.join(gitdir, "locked")
         return open(lock).read().rstrip("\\n") if gitdir and os.path.isfile(lock) else None
@@ -125,7 +132,51 @@ FAKE_MANAGER = textwrap.dedent(
     finish_codes = env.get("FAKE_MANAGER_FINISH_REASONS", "not-landed,uncommitted").split(",")
     if command == "sweep" and env.get("FAKE_MANAGER_SWEEP_MOVES"):
         os.rename(env["FAKE_MANAGER_SWEEP_MOVES"], env["FAKE_MANAGER_SWEEP_MOVES"] + ".gone")
+    new_reason = None
+    if command == "new":
+        branch = args[1]
+        wt_path = opt("--path")
+        from_ref = opt("--from", "HEAD")
+        who = opt("--who", "stub")
+        new_reason = f"{{who}} since 2026-12-09T00:00:00Z"
+        if code == 0:
+            res = subprocess.run(
+                ["git", "worktree", "add", "--lock", "--reason", new_reason, "-b", branch, wt_path, from_ref],
+                capture_output=True, text=True,
+            )
+            if res.returncode != 0:
+                print(res.stderr, file=sys.stderr)
+                sys.exit(res.returncode)
+    claim_reason = None
+    if command == "claim":
+        wt_path = opt("--worktree", os.getcwd())
+        who = opt("--who", "stub")
+        claim_reason = f"{{who}} since 2026-12-09T00:00:00Z"
+        if code == 0:
+            res = subprocess.run(
+                ["git", "worktree", "lock", "--reason", claim_reason, wt_path],
+                capture_output=True, text=True,
+            )
+            if res.returncode != 0:
+                print(res.stderr, file=sys.stderr)
+                sys.exit(res.returncode)
+    released_prev = None
+    if command == "release":
+        wt_path = opt("--worktree", os.getcwd())
+        released_prev = lock_reason(wt_path)
+        if code == 0 and released_prev is not None:
+            res = subprocess.run(["git", "worktree", "unlock", wt_path], capture_output=True, text=True)
+            if res.returncode != 0:
+                print(res.stderr, file=sys.stderr)
+                sys.exit(res.returncode)
     replies = {{
+        "new": {{"schema": 1, "command": "new", "worktree": opt("--path", ""), "branch": args[1] if len(args) > 1 else "",
+                 "from": opt("--from", "HEAD"), "reason": new_reason or ""}},
+        "claim": {{"schema": 1, "command": "claim", "worktree": opt("--worktree", os.getcwd()),
+                   "reason": claim_reason or "", "already_held": False}},
+        "release": {{"schema": 1, "command": "release", "worktree": opt("--worktree", os.getcwd()),
+                     "released": released_prev is not None and code == 0, "previous_reason": released_prev,
+                     "action": "remove", "reasons": []}},
         "status": {{"schema": 1, "command": "status", "dry_run": True, "repositories": [
             {{"worktrees": [{{"path": target, "lock": {{
                 "reason": lock_reason(), "alive": env.get("FAKE_MANAGER_LOCK_ALIVE") == "true"}}}}]}}]}}
@@ -1041,9 +1092,13 @@ class Runs(unittest.TestCase):
     def test_a_run_that_changed_nothing_is_finished(self):
         self.assertEqual(self.run_one(self.alpha, program=True)[0], 0)
         wt = str(run_headless.worktree_path(self.alpha, "t1"))
-        self.assertEqual(self.manager_calls(),
-                         [(str(self.alpha), DISK_CALL), (str(self.alpha), SWEEP_CALL),
-                          (str(self.alpha), ["finish", "--format", "json", wt])])
+        calls = self.manager_calls()
+        self.assertEqual([c[1][0] for c in calls], ["disk", "sweep", "new", "release", "finish"])
+        self.assertEqual(calls[0], (str(self.alpha), DISK_CALL))
+        self.assertEqual(calls[1], (str(self.alpha), SWEEP_CALL))
+        self.assertEqual(calls[2][1][:6], ["new", "headless/t1", "--from", "HEAD", "--path", wt])
+        self.assertEqual(calls[3], (str(self.alpha), ["release", "--worktree", wt, "--format", "json"]))
+        self.assertEqual(calls[4], (str(self.alpha), ["finish", "--format", "json", wt]))
         self.assertEqual(self.outcome("alpha")["cleanup"],
                          f"git-worktree-manager finish --format json {wt}: exit 0: stub finish said")
         self.assertIn("[git-worktree-manager finish", self.stderr)
@@ -1408,8 +1463,59 @@ class Runs(unittest.TestCase):
 
     def test_keep_worktree_turns_off_the_sweep_and_the_finish(self):
         self.assertEqual(self.run_one(self.alpha, "--keep-worktree", program=True)[0], 0)
-        self.assertEqual(self.manager_calls(), [(str(self.alpha), DISK_CALL)])
+        wt = str(run_headless.worktree_path(self.alpha, "t1"))
+        calls = self.manager_calls()
+        self.assertEqual([c[1][0] for c in calls], ["disk", "new", "release"])
+        self.assertEqual(calls[0], (str(self.alpha), DISK_CALL))
+        self.assertEqual(calls[2], (str(self.alpha), ["release", "--worktree", wt, "--format", "json"]))
+        self.assertIsNone(lock_of_worktree(Path(wt)))
         self.assertEqual(self.outcome("alpha")["cleanup"], "kept the worktree: --keep-worktree")
+
+    def test_rerun_claims_and_releases_with_the_program(self):
+        self.assertEqual(self.run_one(self.alpha, "--keep-worktree", program=True)[0], 0)
+        self.assertEqual(self.run_one(self.alpha, program=True)[0], 0)
+        wt = str(run_headless.worktree_path(self.alpha, "t1"))
+        commands = [call[0] for _, call in self.manager_calls()]
+        self.assertIn("claim", commands)
+        self.assertIn((str(self.alpha), ["release", "--worktree", wt, "--format", "json"]), self.manager_calls())
+        self.assertIsNone(lock_of_worktree(Path(wt)))
+
+    def test_exception_during_session_releases_with_the_program(self):
+        with mock.patch.object(run_headless, "session", side_effect=RuntimeError("boom")):
+            with self.assertRaises(RuntimeError):
+                self.run_one(self.alpha, program=True)
+        wt = str(run_headless.worktree_path(self.alpha, "t1"))
+        self.assertIn((str(self.alpha), ["release", "--worktree", wt, "--format", "json"]), self.manager_calls())
+        self.assertIsNone(lock_of_worktree(Path(wt)))
+
+    def test_committed_run_records_pull_request_url(self):
+        code, _ = self.run_one(self.alpha, "--prompt", "Fix and open a pull request",
+                               mode="commit-pr", program=True)
+        self.assertEqual(code, 0)
+        outcome = self.outcome("alpha")
+        self.assertEqual(outcome["status"], "ok")
+        self.assertEqual(outcome["pull_request"], "https://github.com/nhooey/example/pull/42")
+
+    def test_committed_run_without_pr_fails_when_prompt_requests_pull_request(self):
+        code, _ = self.run_one(self.alpha, "--prompt", "Fix and open a pull request",
+                               mode="commit", program=True)
+        self.assertEqual(code, 1)
+        outcome = self.outcome("alpha")
+        self.assertEqual(outcome["status"], "failed")
+        self.assertIsNone(outcome["pull_request"])
+        self.assertIn("no pull request", outcome["notes"])
+        self.assertIn("failed with 1 commit(s) on headless/t1", outcome["notes"])
+
+    def test_failed_run_with_commits_releases_and_records_branch(self):
+        code, _ = self.run_one(self.alpha, mode="commit-fail", program=True)
+        self.assertEqual(code, 1)
+        wt = run_headless.worktree_path(self.alpha, "t1")
+        outcome = self.outcome("alpha")
+        self.assertEqual(outcome["status"], "failed")
+        self.assertIsNone(lock_of_worktree(wt))
+        self.assertIn("failed with 1 commit(s) on headless/t1", outcome["notes"])
+        self.assertIn((str(self.alpha), ["release", "--worktree", str(wt), "--format", "json"]),
+                      self.manager_calls())
 
     def test_without_the_program_the_worktree_stays_and_the_outcome_says_so(self):
         self.assertEqual(self.run_one(self.alpha)[0], 0)
@@ -1575,7 +1681,8 @@ class AgainstTheBinary(unittest.TestCase):
         lock = session["status_lock"]
         self.assertEqual((lock["who"], lock["pid"], lock["alive"]),
                          (f"headless t1 pid {os.getpid()}", os.getpid(), True))
-        self.assertEqual(lock["reason"], f"{lock['who']} since {lock['since'].replace('Z', '+00:00')}")
+        self.assertIn(lock["reason"], (f"{lock['who']} since {lock['since']}",
+                                       f"{lock['who']} since {lock['since'].replace('Z', '+00:00')}"))
         self.assertEqual(outcome["cleanup"], f"git-worktree-manager finish --format json {self.wt}: exit 0",
                          "once unlocked, nothing else kept it")
         self.assertFalse(self.wt.exists())
