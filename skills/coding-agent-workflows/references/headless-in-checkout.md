@@ -25,8 +25,10 @@ Launch headless commands directly from a shell call (backgrounded when run from 
    Run only in explicitly named checkouts the user owns.
    Keep fan-out parallelism small (`-P 4` or lower) and stop the batch on usage limits (exit `255` stops `xargs`).
    Report a running ETA (`⛳ skills/coding-agent-usage-line-report-eta: ETA <duration>`) for multi-minute runs.
-5. **Clean up by named path.**
-   Once merged or dropped, remove each worktree by path and delete its `headless/<job>` branch (`git-worktree-manager finish` / `sweep`, or `git worktree remove` plus `git branch -d`), never by glob.
+5. **Clean up through `git-worktree-manager`.**
+   Runs that changed nothing are removed at once by `git-worktree-manager finish`.
+   Runs that opened a pull request are released with `git-worktree-manager release` and removed automatically by `git-worktree-manager sweep` after the pull request merges.
+   End any run whose commits will not land with `git-worktree-manager finish --abandon --reason <text>` rather than removing worktrees or branches manually.
 
 ## Discovering checkouts and fanning out
 

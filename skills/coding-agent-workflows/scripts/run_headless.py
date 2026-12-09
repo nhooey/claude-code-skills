@@ -51,18 +51,21 @@ isn't a finite number of GB above 0 counts as none.
   --no-admission         start at once, whatever the pressure and free space
   --admission-timeout M  give up after M minutes of waiting, with status skipped
 
-Locking: the run's worktree is made locked, by `git worktree add --lock`, with
-the reason `headless <job> pid <pid> since <UTC ISO time>`, so no sweep removes
-it while the session works. When the session ends, however it ends, Ctrl-C
-included, the runner unlocks it while the lock is still this run's own, before
-finishing it, and with --keep-worktree or without the program too; a lock that
-is gone, no longer the run's or can't be read is left, with a note, as is a
-failed unlock. A worktree reused on a rerun of the same --job is locked again:
-a lock an earlier run of the job left, whose process is gone by the program's
-`status` or, where that gives no answer, by its pid, is taken over, and any
-other, a live run's of the job included, is left as it is, with a note naming
-its reason, and not unlocked; a lock that can't be read is a note, and the run
-goes on without one. A runner that is killed leaves its lock.
+Locking: when `git-worktree-manager` is on the PATH, the run's worktree is
+made locked with `git-worktree-manager new <branch> --from HEAD --path <dir>
+--who "headless <job> pid <pid>"`, reused worktrees are claimed with
+`git-worktree-manager claim --who "headless <job> pid <pid>" --worktree <dir>`,
+and the lock is released at the end (including on Ctrl-C, exceptions and
+--keep-worktree) with `git-worktree-manager release --worktree <dir>`. Without
+the program, the runner falls back to `git worktree add --lock --reason`,
+`git worktree lock --reason` and `git worktree unlock` with the reason
+`headless <job> pid <pid> since <UTC ISO time>`. In either mode, a lock that is
+gone, no longer the run's or can't be read is left, with a note, as is a failed
+release. On a rerun of the same --job, a lock an earlier run of the job left
+whose process is gone by `status` or, where that gives no answer, by its pid is
+taken over, and any other, a live run's of the job included, is left as it is,
+with a note naming its reason, and not released; a lock that can't be read is a
+note, and the run goes on without one. A runner that is killed leaves its lock.
 
 Finishing worktrees, through `git-worktree-manager` when it is on the PATH:
 before making a worktree the runner calls `git-worktree-manager sweep` in the
@@ -107,8 +110,11 @@ session starts, one every --progress-every seconds (default 60) with its time,
 its tool calls so far and the tool it called last, and one when it ends. The
 outcome goes to stdout as one JSON line and to <log-dir>/<label>.outcome.json:
 status (ok, failed, limit or skipped), exit code, session_id, resumed_from,
-turns, the start of the final result, the log path, notes and cleanup, what
-became of the worktree (null for a run in the checkout). The session's
+turns, the start of the final result, the log path, notes, cleanup (what became
+of the worktree; null for a run in the checkout) and pull_request (the GitHub
+PR URL when the run committed and opened one; null otherwise). When a run
+commits after a prompt that asked for a pull request and opens none, its status
+becomes failed with a `no pull request` note. The session's
 stream-json output and stderr are beside it. --dry-run prints the plan as one
 JSON line instead, with the memory pressure it read (pressure_level,
 pressure_note), the build floor (build_floor_gb), each volume under it
@@ -184,6 +190,11 @@ SWEEP_ARGS = ("sweep",)
 REPORT_SCHEMA = 1
 KEPT = 3  # the exit status of a `finish` or `clean` that left its worktree, with the reasons
 PROGRAM_TIMEOUT_SECONDS = 900
+PR_URL = re.compile(r"https://github\.com/[^/\s]+/[^/\s]+/pull/\d+")
+PROMPT_WANTS_PR = re.compile(
+    r"\b(?:pull request|open a pr|create a pr|submit a pr)\b",
+    re.IGNORECASE,
+)
 
 
 def project_key(path: Path) -> str:
@@ -307,9 +318,46 @@ def toplevel(path: Path) -> Path | None:
 # reason, reading a lock and what to do with one are pure; git does the rest.
 
 
+def who_for(job: str, pid: int) -> str:
+    """The worker identity passed to `--who` and embedded in git lock reasons."""
+    return f"headless {job} pid {pid}"
+
+
 def lock_reason(job: str, pid: int, epoch: float) -> str:
     """The run's lock reason, in the `<who> since <ISO time>` form git-worktree-manager reads."""
-    return f"headless {job} pid {pid} since {iso(epoch)}"
+    return f"{who_for(job, pid)} since {iso(epoch)}"
+
+
+def new_args(branch: str, path: Path, who: str) -> tuple[str, ...]:
+    """The `git-worktree-manager new` arguments that create and lock a worktree in one step."""
+    return ("new", branch, "--from", "HEAD", "--path", str(path), "--who", who, *JSON_FORMAT)
+
+
+def claim_args(path: Path, who: str) -> tuple[str, ...]:
+    """The `git-worktree-manager claim` arguments that lock an existing worktree."""
+    return ("claim", "--who", who, "--worktree", str(path), *JSON_FORMAT)
+
+
+def release_args(path: Path) -> tuple[str, ...]:
+    """The `git-worktree-manager release` arguments that unlock a worktree."""
+    return ("release", "--worktree", str(path), *JSON_FORMAT)
+
+
+def reported_reason(stdout: str) -> str | None:
+    """The lock `reason` a `new` or `claim` JSON reply reports, or None."""
+    reason = report_of(stdout).get("reason")
+    return reason if isinstance(reason, str) else None
+
+
+def pull_request_url(*texts: str) -> str | None:
+    """The last GitHub pull request URL mentioned in `texts`, or None."""
+    matches = [m.group(0) for text in texts if text for m in PR_URL.finditer(text)]
+    return matches[-1] if matches else None
+
+
+def prompt_requests_pr(prompt: str) -> bool:
+    """Whether `prompt` asks the headless session to open a pull request."""
+    return bool(PROMPT_WANTS_PR.search(prompt))
 
 
 def lock_in(contents: str | None) -> str | None:
@@ -405,9 +453,10 @@ def lock_alive(program: str | None, checkout: Path, path: Path, pid: int) -> boo
 
 
 def lock_reused(checkout: Path, path: Path, job: str, reason: str,
-                program: str | None) -> tuple[tuple[str, ...], Held | None]:
+                program: str | None, *, who: str | None = None) -> tuple[tuple[str, ...], Held | None]:
     """Locks a reused worktree for this run, and returns the notes and the lock the run now
-    holds, or None. A lock that can't be read is a note, and the run goes on without one."""
+    holds, or None. Uses `git-worktree-manager claim` when the program is on the PATH, else
+    `git worktree lock`. A lock that can't be read is a note, and the run goes on without one."""
     try:
         current = worktree_lock(path)
     except LockUnreadable as err:
@@ -418,6 +467,23 @@ def lock_reused(checkout: Path, path: Path, job: str, reason: str,
     if action == LEAVE:
         holder = "a run of this job still holds" if pid is not None else "someone else holds"
         return (f"left the lock {holder} on {path}: {current or 'no reason given'}",), None
+    worker = who or reason.partition(" since ")[0]
+    if program is not None:
+        released = action == TAKE and run_program(program, release_args(path), checkout)[0] == 0
+        call = claim_args(path, worker)
+        code, out, err = run_program(program, call, checkout)
+        if code != 0:
+            failed = "; ".join(" ".join(step.split()) for step in failed_steps(out))
+            lost = f"released the lock an earlier run of this job left, {current}, but " if released else ""
+            return (f"{lost}{program_note(call, code, failed or err)}",), None
+        actual = reported_reason(out)
+        if actual is None:
+            try:
+                actual = worktree_lock(path) or reason
+            except LockUnreadable:
+                actual = reason
+        took = (f"took over the lock an earlier run of this job left: {current}",) if action == TAKE else ()
+        return took, Held(path, actual)
     released = action == TAKE and git("worktree", "unlock", str(path), cwd=checkout).returncode == 0
     out = git("worktree", "lock", "--reason", reason, str(path), cwd=checkout)
     if out.returncode != 0:
@@ -432,15 +498,31 @@ def last_line(text: str) -> str:
 
 
 def ensure_worktree(checkout: Path, job: str, reason: str,
-                    program: str | None = None) -> tuple[Path, tuple[str, ...], Held | None]:
+                    program: str | None = None, *, who: str | None = None) -> tuple[Path, tuple[str, ...], Held | None]:
     """Create (or reuse, on a rerun of the same job) the run's worktree, locked with `reason`.
-    Returns its path, the notes, and the lock the run holds, or None."""
+    Uses `git-worktree-manager new` / `claim` when the program is on the PATH, falling back to
+    `git worktree add --lock` when it is not or when the branch already exists."""
     path, branch = worktree_path(checkout, job), branch_name(job)
+    worker = who or reason.partition(" since ")[0]
     if (path / ".git").exists():
-        notes, held = lock_reused(checkout, path, job, reason, program)
+        notes, held = lock_reused(checkout, path, job, reason, program, who=worker)
         return path, (f"reused {path}", *notes), held
     path.parent.mkdir(parents=True, exist_ok=True)
     has_branch = git("rev-parse", "--verify", "--quiet", f"refs/heads/{branch}", cwd=checkout)
+    fallback_notes: tuple[str, ...] = ()
+    if program is not None and has_branch.returncode != 0:
+        call = new_args(branch, path, worker)
+        code, out, err = run_program(program, call, checkout)
+        if code == 0:
+            actual = reported_reason(out)
+            if actual is None:
+                try:
+                    actual = worktree_lock(path) or reason
+                except LockUnreadable:
+                    actual = reason
+            return path, (f"created {path} on {branch}",), Held(path, actual)
+        failed = "; ".join(" ".join(step.split()) for step in failed_steps(out))
+        fallback_notes = (f"{program_note(call, code, failed or err)}; fell back to git worktree add",)
     lock = ("--lock", "--reason", reason)
     if has_branch.returncode == 0:
         out = git("worktree", "add", *lock, str(path), branch, cwd=checkout)
@@ -448,17 +530,25 @@ def ensure_worktree(checkout: Path, job: str, reason: str,
         out = git("worktree", "add", *lock, "-b", branch, str(path), "HEAD", cwd=checkout)
     if out.returncode != 0:
         raise RuntimeError(f"git worktree add failed: {out.stderr.strip()}")
-    return path, (f"created {path} on {branch}",), Held(path, reason)
+    return path, (*fallback_notes, f"created {path} on {branch}"), Held(path, reason)
 
 
-def release_note(checkout: Path, held: Held) -> str | None:
+def release_note(checkout: Path, held: Held, program: str | None = None) -> str | None:
     """Unlocks the run's worktree, as its session is over, only while the lock is still the
-    run's own; a note for anything else. A lock that can't be read, as when the checkout went
-    during the session, is left."""
+    run's own; a note for anything else. Uses `git-worktree-manager release` when the program
+    is on the PATH, else `git worktree unlock`. A lock that can't be read, as when the checkout
+    went during the session, is left."""
     try:
         current = worktree_lock(held.path)
         if current != held.reason:
             return unreleased_note(held.path, current)
+        if program is not None:
+            call = release_args(held.path)
+            code, out, err = run_program(program, call, checkout)
+            if code == 0:
+                return None
+            failed = "; ".join(" ".join(step.split()) for step in failed_steps(out))
+            return program_note(call, code, failed or err)
         out = git("worktree", "unlock", str(held.path), cwd=checkout)
     except LockUnreadable as err:
         return f"left the lock on {held.path}, which could not be read: {err}"
@@ -469,9 +559,9 @@ def release_note(checkout: Path, held: Held) -> str | None:
     return f"git worktree unlock {held.path}: exit {out.returncode}: {last_line(out.stderr)}"
 
 
-def release(outcome: Outcome, held: Held | None) -> Outcome:
+def release(outcome: Outcome, held: Held | None, program: str | None = None) -> Outcome:
     """The outcome once the run's lock is released, with a note where it wasn't."""
-    note = release_note(Path(outcome.checkout), held) if held is not None else None
+    note = release_note(Path(outcome.checkout), held, program) if held is not None else None
     return outcome if note is None else replace(outcome, notes=[*outcome.notes, note])
 
 
@@ -677,6 +767,7 @@ class Outcome:
     log: str | None = None
     notes: list[str] = field(default_factory=list)
     cleanup: str | None = None  # what became of the worktree; None for a run in the checkout
+    pull_request: str | None = None  # GitHub PR URL when the run committed and opened one
 
 
 def elapsed(seconds: float) -> str:
@@ -1042,6 +1133,30 @@ def no_status(state: str, ended: float | None = None, final: dict | None = None)
     return None
 
 
+def record_commit_outcome(
+    outcome: Outcome,
+    *,
+    prompt: str,
+    branch: str,
+    ahead: int,
+    stream: str = "",
+) -> Outcome:
+    """Records PR URL (or `no pull request` when requested) and committed-failure notes."""
+    if ahead <= 0:
+        return outcome
+    pr_url = pull_request_url(stream, outcome.result)
+    if pr_url is not None:
+        outcome = replace(outcome, pull_request=pr_url)
+    elif outcome.status == "ok" and prompt_requests_pr(prompt):
+        outcome = replace(outcome, status="failed", notes=[*outcome.notes, "no pull request"])
+    if outcome.status == "failed":
+        outcome = replace(
+            outcome,
+            notes=[*outcome.notes, f"failed with {ahead} commit(s) on {branch}"],
+        )
+    return outcome
+
+
 def run(
     plan: Plan,
     args: argparse.Namespace,
@@ -1050,21 +1165,33 @@ def run(
     disk: Callable[[], tuple[str, ...]] = no_disk_shortfall,
     program: str | None = None,
 ) -> Outcome:
-    """Admission, the sweep, the session, then finishing its worktree. `program` is the
-    path of `git-worktree-manager`, or None where it isn't installed. The run's lock is
-    released however the session ends, an exception such as Ctrl-C included, which then goes
-    on up."""
+    """Admission, the sweep, the session, then releasing and finishing its worktree. `program`
+    is the path of `git-worktree-manager`, or None where it isn't installed. The run's lock is
+    released in a `finally` however the session ends, an exception such as Ctrl-C included."""
     prepared, workdir, held = prepare(plan, args, status, read, disk, program)
+    released = False
     try:
         ended = session(prepared, plan, args, status, workdir, program) if workdir is not None else prepared
-    except BaseException:
-        note = release_note(Path(plan.checkout), held) if held is not None else None
-        if note:
-            say(f"warning {plan.label}: {note}")
-        raise
-    outcome = release(ended, held)
+        outcome = release(ended, held, program)
+        released = True
+    finally:
+        if not released and held is not None:
+            note = release_note(Path(plan.checkout), held, program)
+            if note:
+                say(f"warning {plan.label}: {note}")
     made_worktree = args.where == "worktree" and (Path(plan.workdir) / ".git").exists()
-    return finish(outcome, args, program) if made_worktree and outcome.status != "skipped" else outcome
+    if made_worktree and outcome.status != "skipped":
+        try:
+            ahead = commits_ahead(Path(outcome.checkout), Path(outcome.workdir))
+        except OSError:
+            ahead = 0
+        prompt = plan.command[2] if len(plan.command) > 2 else ""
+        stream = read_or_empty(Path(outcome.log) if outcome.log else None)
+        outcome = record_commit_outcome(
+            outcome, prompt=prompt, branch=branch_name(args.job), ahead=ahead, stream=stream
+        )
+        return finish(outcome, args, program)
+    return outcome
 
 
 def finish(outcome: Outcome, args: argparse.Namespace, program: str | None) -> Outcome:
