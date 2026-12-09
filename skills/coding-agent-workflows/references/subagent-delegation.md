@@ -86,13 +86,19 @@ Every brief and fork prompt at every depth (including a coordinator's briefs to 
   After compaction, trust `ledger.md` and `git log` over recollection.
 - **Reports:** state what changed, paths, branches, commits, checks run, and open questions without diffs or file dumps; write reports longer than a screen to a file and return its path.
 
-## Worktree per parallel implementer
+## Worktree isolation
 
 Each implementer editing files works in its own git worktree on its own branch; read-only agents share the checkout.
 Every implementer brief gives the worktree's absolute path and branch, and the agent runs `pwd` and `git branch --show-current` first, stopping if either does not match.
-Verify a reported commit with `git -C <worktree> log --oneline -1` before merging or pushing.
+A subagent working in a worktree of its own starts under a claim (`worktrees new` or `worktrees claim`) and follows the `worktrees` protocol through release:
+
+- **Brief ending:** end every brief for a worktree-isolated subagent with the protocol: commit, push and open a pull request or leave the branch for the parent to merge, then run `worktrees release` as its last step.
+- **Parent merge:** verify a reported commit with `git -C <worktree> log --oneline -1` before merging or pushing, and merge a subagent's branch into the parent's own branch so the work lands with the parent's pull request.
+- **Abandoning unlanded work:** end work that will not land with `worktrees finish --abandon --reason <text>` in the subagent's worktree rather than leaving the branch behind.
+- **No manual removal:** removal is never the parent's job; never run `git worktree remove` or `git branch -D`.
+  `worktrees sweep` removes a landed worktree after the merge's fetch.
+
 When dispatching `≥ 2` parallel PR implementers in the same repository, brief them to run fast checks only (unless touching build/flake plumbing or lockfiles) and have the coordinator run one batched heavy check across the wave using the cancel-vs-queue heuristic in [`session-build-limits.md`](session-build-limits.md).
-Once reviewed and merged, remove the worktree and branch by explicit path and name (`shell-hygiene`, `git-hygiene-and-workflows`).
 
 ## Behaviour changes and ambiguities
 
