@@ -57,8 +57,9 @@ Claude Code supports native MCP Channels push notifications for `agentelegraph`;
 
 ## Hooks plugin (`coding-agent-skills-hooks`)
 
-- **`session-build-limits.sh` (`SessionStart`):** appends `export` lines to `CLAUDE_ENV_FILE` (exits 0 silently if unset); reads `- Share: <N>` from `coding-agent-session-build-limits.preferences.md`.
+- **`session-build-limits.sh` (`SessionStart`):** appends `export` lines to `CLAUDE_ENV_FILE` (exits 0 silently if unset); advertises the `resource-gate` jobserver FIFO through `MAKEFLAGS` and `CARGO_MAKEFLAGS` when present, otherwise reads `- Share: <N>` from `coding-agent-session-build-limits.preferences.md`.
   Not active under `--bare`; avoid duplicate `settings.json` hooks.
+- **`heavy-command-gate.sh` (`PreToolUse` on `Bash`):** wraps heavy build and test commands (`nix build`, `nix flake check`, `gradle`, `./gradlew`, `pytest`, `go test`, `go build`, `npm run build`, `pnpm build`, `swift build`, `swift test`, `bazel`) with `resource-gate run -- ...` when `resource-gate` is on `PATH` and the command is not already wrapped; passes light commands and missing-binary environments through untouched.
 - **`scratchpad-guard.sh` (`PreToolUse` on `Bash|Write|Edit`, `SubagentStart`):** guards against program files and `source` under temporary roots and reminds subagents of edit-tool and readable-command rules; reads `Scratchpad guard: deny | remind | off` from `coding-agent-scratchpad-scripts.preferences.md` (default `remind`).
 - **`tool-call-guard.sh` (`PreToolUse` on `Bash|run_command|Read|read_file`):** blocks prefix-breaking `cd ... &&` chains for `git`, `git-marshal`, `plans`, and `nix`, and blocks reads of `~/.gemini/antigravity-cli/*.json` outside `brain/` and `worktrees/`; reads `Tool call guard: deny | remind | off` from `coding-agent-workflows.preferences.md` (default `deny`).
 - **`memory-write-reminder.sh` (`PreToolUse` on `Write|Edit`):** reminds the session on the first write under `~/.claude/projects/*/memory/` to route the lesson to its owning layer.

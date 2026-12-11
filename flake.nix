@@ -253,6 +253,8 @@
               src = ./plugin;
               hookScripts = [
                 ./skills/coding-agent-workflows/scripts/session-build-limits.sh
+                ./skills/coding-agent-workflows/scripts/heavy-command-gate.sh
+                ./skills/coding-agent-workflows/scripts/heavy_command_gate.py
                 ./skills/coding-agent-workflows/scripts/scratchpad-guard.sh
                 ./skills/coding-agent-workflows/scripts/scratchpad_guard.py
                 ./skills/coding-agent-workflows/scripts/tool-call-guard.sh
