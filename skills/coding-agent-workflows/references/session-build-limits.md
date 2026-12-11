@@ -23,6 +23,7 @@ The default `Share` is `3` (configured via `- Share: <N>` in `~/.agents/skills/c
 | `SWIFT_BUILD_JOBS`              | `3`                                  | Project Swift commands         |
 | `GRADLE_OPTS`                   | appends `-Dorg.gradle.workers.max=3` | Gradle workers                 |
 
+- **Resource-gate jobserver FIFO:** when `${RESOURCE_GATE_JOBSERVER_FIFO:-${runtime_dir}/jobserver.fifo}` exists as a named pipe (where `runtime_dir` is `${XDG_RUNTIME_DIR}/resource-gate` if `XDG_RUNTIME_DIR` is non-empty, else `${XDG_STATE_HOME:-$HOME/.local/state}/resource-gate`), `MAKEFLAGS` and `CARGO_MAKEFLAGS` are set to `--jobserver-auth=fifo:<path>` instead of static `-j<share>` unless already set in the environment.
 - **Existing values preserved:** any non-empty variable is left untouched; `GOFLAGS` and `GRADLE_OPTS` append unless `-p=` or `-Dorg.gradle.workers.max=` is already present.
 - **Swift:** SwiftPM reads no env var directly; pass `--jobs "$SWIFT_BUILD_JOBS"` in project commands.
 - **Nix builds:** these variables do not reach `nix-daemon`, which uses its own `max-jobs` and `cores`; headless admission control bounds Nix across concurrent runs (see [`headless-in-checkout.md`](headless-in-checkout.md)).

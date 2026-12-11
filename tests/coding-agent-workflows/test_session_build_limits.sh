@@ -37,7 +37,9 @@ run_hook() {
   local file=$1
   shift
   local unset_args=() v
-  for v in $VARS CLAUDE_ENV_FILE; do unset_args+=(-u "$v"); done
+  for v in $VARS CLAUDE_ENV_FILE RESOURCE_GATE_JOBSERVER_FIFO XDG_RUNTIME_DIR XDG_STATE_HOME; do
+    unset_args+=(-u "$v")
+  done
   if [ -n "$file" ]; then
     env "${unset_args[@]}" HOME="$tmp/nohome" CLAUDE_PROJECT_DIR="$tmp/noproject" \
       CLAUDE_ENV_FILE="$file" "$@" bash "$hook"
@@ -163,6 +165,50 @@ for how in unset empty; do
   check "$how: prints nothing" test -z "$out"
   check "$how: writes nothing" test -z "$(find "$box" -mindepth 2 -print)"
 done
+
+# 7. When the resource-gate jobserver FIFO exists as a named pipe, MAKEFLAGS
+# and CARGO_MAKEFLAGS advertise it instead of static -j<share>, preserving
+# any already-set value and falling back when the path is missing or not a FIFO.
+fifo_explicit="$tmp/explicit.fifo"
+mkfifo "$fifo_explicit"
+f="$tmp/fifo-explicit"
+: >"$f"
+run_hook "$f" RESOURCE_GATE_JOBSERVER_FIFO="$fifo_explicit"
+expect "$f" MAKEFLAGS "--jobserver-auth=fifo:$fifo_explicit"
+expect "$f" CARGO_MAKEFLAGS "--jobserver-auth=fifo:$fifo_explicit"
+expect "$f" CARGO_BUILD_JOBS 3
+
+mkdir -p "$tmp/xdg-run/resource-gate"
+fifo_runtime="$tmp/xdg-run/resource-gate/jobserver.fifo"
+mkfifo "$fifo_runtime"
+f="$tmp/fifo-runtime"
+: >"$f"
+run_hook "$f" XDG_RUNTIME_DIR="$tmp/xdg-run"
+expect "$f" MAKEFLAGS "--jobserver-auth=fifo:$fifo_runtime"
+expect "$f" CARGO_MAKEFLAGS "--jobserver-auth=fifo:$fifo_runtime"
+
+mkdir -p "$tmp/xdg-state/resource-gate"
+fifo_state="$tmp/xdg-state/resource-gate/jobserver.fifo"
+mkfifo "$fifo_state"
+f="$tmp/fifo-state"
+: >"$f"
+run_hook "$f" XDG_STATE_HOME="$tmp/xdg-state"
+expect "$f" MAKEFLAGS "--jobserver-auth=fifo:$fifo_state"
+expect "$f" CARGO_MAKEFLAGS "--jobserver-auth=fifo:$fifo_state"
+
+not_a_fifo="$tmp/regular-file"
+: >"$not_a_fifo"
+f="$tmp/fifo-regular"
+: >"$f"
+run_hook "$f" RESOURCE_GATE_JOBSERVER_FIFO="$not_a_fifo"
+expect "$f" MAKEFLAGS "-j3"
+expect "$f" CARGO_MAKEFLAGS "-j3"
+
+f="$tmp/fifo-preset"
+: >"$f"
+run_hook "$f" RESOURCE_GATE_JOBSERVER_FIFO="$fifo_explicit" MAKEFLAGS="-j9"
+check "fifo keeps preset MAKEFLAGS" lacks_line '^export MAKEFLAGS=' "$f"
+expect "$f" CARGO_MAKEFLAGS "--jobserver-auth=fifo:$fifo_explicit"
 
 echo "$passed passed, $failed failed"
 test "$failed" -eq 0

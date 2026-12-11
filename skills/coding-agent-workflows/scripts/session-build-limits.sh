@@ -46,8 +46,23 @@ append() {
   printf 'export %s=%q\n' "$1" "${current:+$current }$3" >>"$CLAUDE_ENV_FILE"
 }
 
-emit MAKEFLAGS "-j${SHARE}"
-emit CARGO_MAKEFLAGS "-j${SHARE}"
+# When the resource-gate jobserver FIFO exists as a named pipe, advertise it
+# through MAKEFLAGS and CARGO_MAKEFLAGS instead of a static per-session -jN.
+STATE_DIR="${XDG_STATE_HOME:-${HOME:-}/.local/state}/resource-gate"
+if [ -n "${XDG_RUNTIME_DIR:-}" ]; then
+  RUNTIME_DIR="${XDG_RUNTIME_DIR}/resource-gate"
+else
+  RUNTIME_DIR="${STATE_DIR}"
+fi
+JOBSERVER_FIFO="${RESOURCE_GATE_JOBSERVER_FIFO:-${RUNTIME_DIR}/jobserver.fifo}"
+
+if [ -p "$JOBSERVER_FIFO" ]; then
+  emit MAKEFLAGS "--jobserver-auth=fifo:${JOBSERVER_FIFO}"
+  emit CARGO_MAKEFLAGS "--jobserver-auth=fifo:${JOBSERVER_FIFO}"
+else
+  emit MAKEFLAGS "-j${SHARE}"
+  emit CARGO_MAKEFLAGS "-j${SHARE}"
+fi
 emit CARGO_BUILD_JOBS "${SHARE}"
 emit RUST_TEST_THREADS "${SHARE}"
 emit PYTEST_XDIST_AUTO_NUM_WORKERS "${SHARE}"
