@@ -21,6 +21,7 @@ Split execution strictly across three roles (`Kickoff` → `Orchestrator` → `W
 
 - **Kickoff (top-level session):** verifies broker health, creates the plan's `cmux` Workspace Group at the end of the Workspace Groups list, spawns **only** the `Orchestrator` as the first child Workspace inside that group, sends the plan brief over `agentelegraph`, waits for takeover confirmation, and steps out.
   Kickoff never spawns `Worker` workspaces or dispatches leaf work.
+  Whenever Kickoff presents any open pull request to the user, it arms an active `git-marshal watch` watcher for those PRs before ending the turn.
 - **Orchestrator (first child Workspace in the plan's Workspace Group):** confirms takeover to `Kickoff`, then drives Steps 0–5 (readiness, wave planning, worker spawning, dispatch, merge-gate watching, exit handshakes, and plan-close bookkeeping).
   The Orchestrator coordinates only and never performs repo-specific code or config edits itself; every repository the plan modifies is delegated to a dedicated child `Worker` workspace inside the plan's Workspace Group (keeping only plan-graph updates and plan-close commits on the Orchestrator).
 - **Worker (child Workspace in the plan's Workspace Group, one per target repository):** creates and works inside a fresh git worktree off `origin/<default>` (`../<repo>.worktrees/<branch>`, leaving the main checkout untouched), messages only the plan cohort (`Plan: <Plan name>: *`), never self-merges, and obeys the `"ready for exit"` handshake.
@@ -57,7 +58,8 @@ Before dispatching a wave, verify every repository the wave touches:
 ### Step 1 — Wave planning
 
 Run `plans ready` (`software-design-declarative-plan-graph`) to compute unblocked leaves and group them by target repository (`touches:`) so each repository gets one coherent unit of work per branch/worktree.
-Keep machine-wide heavy builds bounded (at most two heavy Nix or Rust checks running in parallel across all repositories; see two-tier testing rules in `coding-agent-workflows`).
+Machine-wide build concurrency is governed dynamically by `resource-gate` and `coding-agent-wave-supervisor` rather than a manual build cap; keep per-worker verification fast when batching a wave (see two-tier testing rules in `coding-agent-workflows`).
+For new `nix-darwin` and Home Manager options, target pull requests to `nhooey/mynixos-private` rather than legacy `mynixos.com`, reserving `mynixos-legacy` strictly for existing `mynixos.com`-managed modules.
 
 ### Step 2 — Peer discovery and dedicated workers
 
@@ -86,11 +88,13 @@ Send each worker a concise, self-contained leaf brief via `agentelegraph` `send_
 - **Skill-trigger hygiene:** state goals, scope, constraints, and open starting pointers without `"read these skills"` lists, explicit `SKILL.md` paths, closed `"First, read:"` lists, or inlined skill procedures so each worker triggers its own checkout's skills normally.
 
 Wait reactively for peer replies with `wait_for_message` instead of polling terminals or sleeping in a loop.
+Arm a 15-minute stall watchdog timer whenever waiting on active workers; if a worker goes silent past the timer, inspect its pane with `cmux read-screen` to detect wedged interactive prompts or stalled builds before deciding whether to intervene or re-arm the timer.
 
 ### Step 5 — Watch merge gates, advance waves, and tear down
 
 Record each worker's PR URL, commit SHA, and verification result against its plan node, stopping at human merge and approval gates.
 Arm one combined `git-marshal watch --quiet-initial --exit-on-event --pr <owner/repo#num> ...` (`github-pull-requests`) per wave so the Orchestrator wakes automatically on merge events, updates plan node states, syncs downstream default branches / lock bumps, and runs `plans ready` for the next wave.
+Every pull request presented to the user — whether by Kickoff or by the Orchestrator — must have an active `git-marshal watch` watcher armed before ending the turn.
 
 When a worker's PRs have merged and it has no remaining waves, run an explicit exit handshake:
 
@@ -122,6 +126,8 @@ If it isn't in your listing, tell the user which skill is missing and ask whethe
 
 - `agentelegraph`: register, discover, send, and receive durable peer messages across live interactive coding-agent sessions.
 - `coding-agent-usage-line-report-eta`: running ETA reports for tasks longer than a minute.
+- `coding-agent-wave-supervisor`: dynamic concurrency caps and load shedding across active waves via `resource-gate`.
 - `coding-agent-workflows`: interactive multiplexer session management (`cmux`/`tmux`), headless checkout runs, and subagent delegation.
 - `github-pull-requests`: pull request status, watching merge events (`git-marshal watch`), and public-text privacy.
+- `mynixos-legacy`: maintaining existing `mynixos.com`-managed modules when not migrating to `nhooey/mynixos-private`.
 - `software-design-declarative-plan-graph`: authoring, validating, querying (`plans ready`), and closing declarative Markdown plan graphs.
