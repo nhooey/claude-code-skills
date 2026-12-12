@@ -63,6 +63,7 @@ Claude Code supports native MCP Channels push notifications for `agentelegraph`;
 - **`scratchpad-guard.sh` (`PreToolUse` on `Bash|Write|Edit`, `SubagentStart`):** guards against program files and `source` under temporary roots and reminds subagents of edit-tool and readable-command rules; reads `Scratchpad guard: deny | remind | off` from `coding-agent-scratchpad-scripts.preferences.md` (default `remind`).
 - **`tool-call-guard.sh` (`PreToolUse` on `Bash|run_command|Read|read_file`):** blocks prefix-breaking `cd ... &&` chains for `git`, `git-marshal`, `plans`, and `nix`, and blocks reads of `~/.gemini/antigravity-cli/*.json` outside `brain/` and `worktrees/`; reads `Tool call guard: deny | remind | off` from `coding-agent-workflows.preferences.md` (default `deny`).
 - **`memory-write-reminder.sh` (`PreToolUse` on `Write|Edit`):** reminds the session on the first write under `~/.claude/projects/*/memory/` to route the lesson to its owning layer.
+- **`dirty-main-checkout-guard.sh` (`PreToolUse` on `Write|Edit|write_file|edit_file`):** invokes `git-worktree-manager guard --mode remind --repository <dir>` (configurable via `DIRTY_MAIN_CHECKOUT_GUARD_MODE=remind|block|off`, default `remind`) to warn or refuse edits inside a main checkout instead of a linked worktree, degrading silently when `git-worktree-manager` is absent or lacks `guard`.
 
 ## Plugin testing and loading
 

@@ -49,6 +49,15 @@
         ]
       },
       {
+        "matcher": "Write|Edit|write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/dirty-main-checkout-guard.sh\""
+          }
+        ]
+      },
+      {
         "matcher": "mcp__claude-in-chrome__.*",
         "hooks": [
           {
