@@ -257,6 +257,8 @@
                 ./skills/coding-agent-workflows/scripts/heavy_command_gate.py
                 ./skills/coding-agent-workflows/scripts/dirty-main-checkout-guard.sh
                 ./skills/coding-agent-workflows/scripts/dirty_main_checkout_guard.py
+                ./skills/coding-agent-workflows/scripts/unattended-commit-only-guard.sh
+                ./skills/coding-agent-workflows/scripts/unattended_commit_only_guard.py
                 ./skills/coding-agent-workflows/scripts/scratchpad-guard.sh
                 ./skills/coding-agent-workflows/scripts/scratchpad_guard.py
                 ./skills/coding-agent-workflows/scripts/tool-call-guard.sh
